@@ -2,11 +2,15 @@ package com.niallmccarra.copperfjord.adapter.out.persistence;
 
 import com.niallmccarra.copperfjord.application.port.SensorStore;
 import com.niallmccarra.copperfjord.domain.Coordinates;
+import com.niallmccarra.copperfjord.domain.DuplicateSensorNameException;
 import com.niallmccarra.copperfjord.domain.NewSensor;
 import com.niallmccarra.copperfjord.domain.Sensor;
 import com.niallmccarra.copperfjord.domain.SensorId;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
@@ -14,18 +18,37 @@ import org.springframework.stereotype.Component;
 @Component
 class JpaSensorStore implements SensorStore {
 
+  private static final String UNIQUE_VIOLATION = "23505";
+
   private final SensorJpaRepository repository;
 
   JpaSensorStore(SensorJpaRepository repository) {
     this.repository = repository;
   }
 
+  /**
+   * Relies on the database's unique constraint rather than checking first, so two concurrent
+   * registrations of the same name can't both succeed.
+   */
   @Override
   public Sensor add(NewSensor sensor) {
     var entity =
         new SensorEntity(
             sensor.name(), sensor.location().latitude(), sensor.location().longitude());
-    return toDomain(repository.saveAndFlush(entity));
+    try {
+      return toDomain(repository.saveAndFlush(entity));
+    } catch (DataIntegrityViolationException e) {
+      if (isUniqueViolation(e)) {
+        throw new DuplicateSensorNameException(sensor.name());
+      }
+      throw e;
+    }
+  }
+
+  /** Postgres reports a unique-constraint violation as SQLSTATE 23505. */
+  private static boolean isUniqueViolation(DataIntegrityViolationException e) {
+    return NestedExceptionUtils.getMostSpecificCause(e) instanceof SQLException sql
+        && UNIQUE_VIOLATION.equals(sql.getSQLState());
   }
 
   @Override
