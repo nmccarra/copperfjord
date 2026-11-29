@@ -2,6 +2,8 @@ package com.niallmccarra.copperfjord.model;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The period a metrics query covers: {@code from} inclusive, {@code to} exclusive, so consecutive
@@ -22,7 +24,23 @@ public record DateRange(Instant from, Instant to) {
     var length = Duration.between(from, to);
     if (length.compareTo(MIN_LENGTH) < 0 || length.compareTo(MAX_LENGTH) > 0) {
       throw new InvalidDateRangeException(
-          "The date range must be between 1 and 31 days, was %s".formatted(length));
+          "The date range must be between 1 and 31 days, was %s".formatted(describe(length)));
+    }
+  }
+
+  /** A readable length for error messages, for example "40 days" or "2 days 3 hours". */
+  private static String describe(Duration length) {
+    var parts = new ArrayList<String>();
+    addPart(parts, length.toDays(), "day");
+    addPart(parts, length.toHoursPart(), "hour");
+    addPart(parts, length.toMinutesPart(), "minute");
+    addPart(parts, length.toSecondsPart(), "second");
+    return parts.isEmpty() ? "0 seconds" : String.join(" ", parts);
+  }
+
+  private static void addPart(List<String> parts, long amount, String unit) {
+    if (amount > 0) {
+      parts.add(amount + " " + unit + (amount == 1 ? "" : "s"));
     }
   }
 
