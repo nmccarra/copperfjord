@@ -1,7 +1,7 @@
 package com.niallmccarra.copperfjord.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,6 +22,6 @@ class SensorIdTest {
   @ParameterizedTest
   @ValueSource(longs = {0, -1})
   void rejectsZeroAndNegativeValues(long value) {
-    assertThatIllegalArgumentException().isThrownBy(() -> new SensorId(value));
+    assertThatExceptionOfType(InvalidSensorException.class).isThrownBy(() -> new SensorId(value));
   }
 }

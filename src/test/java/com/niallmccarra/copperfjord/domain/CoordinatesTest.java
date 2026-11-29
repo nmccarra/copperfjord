@@ -1,7 +1,7 @@
 package com.niallmccarra.copperfjord.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,7 +26,7 @@ class CoordinatesTest {
   @ParameterizedTest
   @CsvSource({"-90.1, 0", "90.1, 0", "NaN, 0"})
   void rejectsLatitudeOutOfRange(double latitude, double longitude) {
-    assertThatIllegalArgumentException()
+    assertThatExceptionOfType(InvalidSensorException.class)
         .isThrownBy(() -> new Coordinates(latitude, longitude))
         .withMessageContaining("Latitude");
   }
@@ -34,7 +34,7 @@ class CoordinatesTest {
   @ParameterizedTest
   @CsvSource({"0, -180.1", "0, 180.1", "0, NaN"})
   void rejectsLongitudeOutOfRange(double latitude, double longitude) {
-    assertThatIllegalArgumentException()
+    assertThatExceptionOfType(InvalidSensorException.class)
         .isThrownBy(() -> new Coordinates(latitude, longitude))
         .withMessageContaining("Longitude");
   }

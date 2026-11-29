@@ -5,7 +5,7 @@ public record SensorId(long value) {
 
   public SensorId {
     if (value <= 0) {
-      throw new IllegalArgumentException("Sensor ID must be positive, was " + value);
+      throw new InvalidSensorException("Sensor ID must be positive, was " + value);
     }
   }
 }

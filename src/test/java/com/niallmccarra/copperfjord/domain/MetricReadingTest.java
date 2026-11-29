@@ -1,7 +1,7 @@
 package com.niallmccarra.copperfjord.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import java.time.Instant;
@@ -23,7 +23,7 @@ class MetricReadingTest {
 
   @Test
   void rejectsAnInvalidValueWithTheRangeInTheMessage() {
-    assertThatIllegalArgumentException()
+    assertThatExceptionOfType(InvalidReadingException.class)
         .isThrownBy(() -> new MetricReading(SENSOR, MetricType.HUMIDITY, 140, NOON))
         .withMessage("HUMIDITY must be between 0.0 and 100.0 %, was 140.0");
   }
