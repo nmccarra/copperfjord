@@ -1,0 +1,87 @@
+# API guide
+
+All paths are under `/api/v1`. Requests and responses are JSON.
+
+## Sensors
+
+Register a sensor:
+
+```sh
+curl -s -X POST localhost:8080/api/v1/sensors -H 'Content-Type: application/json' \
+  -d '{"name": "Spanish Arch", "latitude": 53.270, "longitude": -9.054}'
+```
+```json
+{"id": 8, "name": "Spanish Arch", "latitude": 53.27, "longitude": -9.054, "createdAt": "2026-11-29T20:10:00Z"}
+```
+
+Returns `201` with a `Location` header. Names must be unique (`409` otherwise). Latitude must be −90 to 90, longitude −180 to 180.
+
+`GET /sensors` lists all sensors. `GET /sensors/{id}` returns one, or `404`.
+
+## Readings
+
+Submit the readings a sensor took at one moment, one value per metric:
+
+```sh
+curl -s -X POST localhost:8080/api/v1/sensors/8/readings -H 'Content-Type: application/json' \
+  -d '{"recordedAt": "2026-11-29T20:00:00Z", "metrics": {"temperature": 8.4, "humidity": 91, "wind_speed": 22}}'
+```
+```json
+{"sensorId": 8, "recordedAt": "2026-11-29T20:00:00Z", "stored": 3}
+```
+
+Returns `201`. All readings are stored or none are. Rejected with `400` if:
+- `recordedAt` has no offset, or is more than a minute in the future;
+- a metric name is unknown, or a value is outside its range (temperature −60 to 60 °C, humidity 0 to 100 %, wind speed 0 to 400 km/h).
+
+An unknown sensor gives `404`.
+
+## Metrics query
+
+`GET /metrics/query`
+
+| Parameter | Required | Meaning |
+|---|---|---|
+| `metrics` | Yes | Comma-separated: `temperature`, `humidity`, `wind_speed` |
+| `statistic` | No | `min`, `max`, `sum` or `avg` (default) |
+| `sensorIds` | No | Comma-separated IDs. All sensors if left out |
+| `from`, `to` | No | ISO-8601 with offset. Together or not at all. 1 to 31 days. The last 24 hours if left out |
+
+```sh
+curl -s 'localhost:8080/api/v1/metrics/query?sensorIds=1,2&metrics=temperature&statistic=max&from=2026-11-01T00:00:00Z&to=2026-11-08T00:00:00Z'
+```
+```json
+{
+  "statistic": "max",
+  "from": "2026-11-01T00:00:00Z",
+  "to": "2026-11-08T00:00:00Z",
+  "results": [
+    {"sensorId": 1, "metric": "temperature", "unit": "°C", "value": 12.8, "readings": 672},
+    {"sensorId": 2, "metric": "temperature", "unit": "°C", "value": 13.9, "readings": 672}
+  ]
+}
+```
+
+There's one result per sensor and metric that has readings in the range; `readings` is how many went into the value. `from` is inclusive and `to` exclusive, so consecutive ranges don't count a reading twice. An unknown sensor ID gives `404`.
+
+## Errors
+
+Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details:
+
+```json
+{
+  "status": 400,
+  "title": "Invalid request",
+  "detail": "The date range must be between 1 and 31 days, was 40 days",
+  "instance": "/api/v1/metrics/query"
+}
+```
+
+A `404` also includes `sensorId`, and a `409` includes `name`.
+
+| Status | When |
+|---|---|
+| `400` | Malformed JSON, missing fields, or a domain rule broken |
+| `404` | Unknown sensor |
+| `409` | Duplicate sensor name |
+| `500` | Unexpected error, with no internal details exposed |

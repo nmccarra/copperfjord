@@ -1,2 +1,52 @@
 # copperfjord
-REST API for ingesting weather sensor readings and querying aggregate metrics.
+
+A REST API that takes in weather readings from sensors and answers aggregate queries: min, max, sum or average of temperature, humidity and wind speed, for chosen sensors over a date range.
+
+## Quick start
+
+You need Java 25 and Docker. Gradle downloads the JDK if it's missing.
+
+```sh
+./gradlew bootRun --args='--spring.profiles.active=fixtures'
+```
+
+This starts Postgres through Docker Compose, applies the schema, and loads seven demo sensors around Galway with 60 days of readings. Leave out the profile to start with an empty database.
+
+```sh
+curl -s localhost:8080/api/v1/sensors
+curl -s 'localhost:8080/api/v1/metrics/query?metrics=temperature,humidity&statistic=avg'
+```
+
+`./gradlew build` runs the formatter, static analysis and all tests. See [local development](docs/local-development.md) for more, including a Testcontainers setting needed with Colima.
+
+## API
+
+| Method | Path | Does |
+|---|---|---|
+| `POST` | `/api/v1/sensors` | Register a sensor |
+| `GET` | `/api/v1/sensors`, `/api/v1/sensors/{id}` | List sensors, or get one |
+| `POST` | `/api/v1/sensors/{id}/readings` | Submit readings for one moment |
+| `GET` | `/api/v1/metrics/query` | Query a statistic per sensor and metric |
+
+Errors use RFC 9457 problem details. Request and response examples are in the [API guide](docs/api.md).
+
+## Design
+
+- **Hexagonal architecture, enforced by Gradle modules.** `core` holds the domain and use cases, with no Spring. `web` and `persistence` depend only on `core`, and `app` wires them together. A wrong-way import doesn't compile. See [architecture](docs/architecture.md).
+- **PostgreSQL**, with the schema managed by Flyway. Aggregates are computed in SQL in one pass, so a 31-day query never loads raw readings into memory.
+- **Validation in the domain.** Records check their own rules, so each rule lives in one place and the web layer checks only the request shape.
+
+## Assumptions
+
+Where the brief was open:
+
+- **"Latest data"** means the 24 hours before the request when no range is given.
+- **Range:** `from` is inclusive and `to` exclusive. It must cover 1 to 31 days, and both must be given together.
+- **Results are per sensor and metric.** Leaving out `sensorIds` means all sensors. Combinations with no readings in the range are omitted.
+- **The statistic defaults to `avg`.**
+- **Metrics** are temperature (°C, −60 to 60), humidity (%, 0 to 100) and wind speed (km/h, 0 to 400). Values outside these ranges are rejected as sensor faults.
+- **Timestamps** must include an offset and are stored in UTC. Readings more than a minute in the future are rejected.
+
+## Not done yet
+
+No authentication, caching, pagination or OpenAPI docs, and no Docker image or deployment. These are tracked as issues on the [project board](https://github.com/users/nmccarra/projects/6).
