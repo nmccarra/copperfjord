@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -111,6 +112,26 @@ class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
                     "message",
                     Objects.requireNonNullElse(error.getDefaultMessage(), "is invalid")))
             .toList());
+    return handleExceptionInternal(exception, problem, headers, status, request);
+  }
+
+  /**
+   * Bodies that can't be parsed: malformed JSON, wrong types, or a timestamp without an offset. The
+   * parser's own message can expose internals, so give a fixed, helpful one instead.
+   */
+  @Override
+  protected ResponseEntity<Object> handleHttpMessageNotReadable(
+      HttpMessageNotReadableException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    var problem =
+        ProblemDetail.forStatusAndDetail(
+            status,
+            "The request body could not be read. Check that it is valid JSON, that values have the"
+                + " right types, and that timestamps include an offset, for example"
+                + " 2026-11-28T14:00:00Z.");
+    problem.setTitle("Unreadable request body");
     return handleExceptionInternal(exception, problem, headers, status, request);
   }
 }
