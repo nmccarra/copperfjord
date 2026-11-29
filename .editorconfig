@@ -1,0 +1,20 @@
+# Editor settings matching the formatting enforced by Spotless (google-java-format).
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.java]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+[*.kts]
+indent_style = tab
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
