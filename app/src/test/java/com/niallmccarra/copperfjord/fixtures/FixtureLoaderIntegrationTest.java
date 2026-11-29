@@ -45,13 +45,13 @@ class FixtureLoaderIntegrationTest {
   }
 
   @Test
-  void historyEndsAtTheLatestIntervalAndIsNeverInTheFuture() {
+  void historyReachesTheCurrentQuarterHourAndIsNeverInTheFuture() {
     var latest =
         jdbc.queryForObject("SELECT max(recorded_at) FROM metric_reading", OffsetDateTime.class)
             .toInstant();
 
-    assertThat(latest).isBefore(Instant.now());
-    assertThat(latest).isAfter(Instant.now().minus(Duration.ofMinutes(30)));
+    assertThat(latest).isBeforeOrEqualTo(Instant.now());
+    assertThat(latest).isAfter(Instant.now().minus(Duration.ofMinutes(15)));
   }
 
   @Test

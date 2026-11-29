@@ -56,7 +56,8 @@ class FixtureLoader implements ApplicationRunner {
       log.info("Fixtures skipped: sensors already exist");
       return;
     }
-    var end = alignToInterval(clock.instant(), properties.interval());
+    // Include the current interval, so the live job's next quarter-hour follows on without a gap.
+    var end = alignToInterval(clock.instant(), properties.interval()).plus(properties.interval());
     var start = end.minus(Duration.ofDays(properties.historyDays()));
     var started = System.nanoTime();
     var total = 0;
