@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.adapter.out.persistence;
+package com.niallmccarra.copperfjord.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

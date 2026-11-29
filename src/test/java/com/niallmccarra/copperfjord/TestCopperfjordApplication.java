@@ -1,5 +1,6 @@
 package com.niallmccarra.copperfjord;
 
+import com.niallmccarra.copperfjord.persistence.TestcontainersConfiguration;
 import org.springframework.boot.SpringApplication;
 
 /**

@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.adapter.out.persistence;
+package com.niallmccarra.copperfjord.persistence;
 
 import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.DuplicateSensorNameException;
@@ -16,13 +16,13 @@ import org.springframework.stereotype.Component;
 
 /** Implements {@link SensorRepository} with JPA, mapping between entities and domain objects. */
 @Component
-class JpaSensorStore implements SensorRepository {
+class JpaSensorRepository implements SensorRepository {
 
   private static final String UNIQUE_VIOLATION = "23505";
 
-  private final SensorJpaRepository repository;
+  private final SpringDataSensorRepository repository;
 
-  JpaSensorStore(SensorJpaRepository repository) {
+  JpaSensorRepository(SpringDataSensorRepository repository) {
     this.repository = repository;
   }
 
@@ -53,7 +53,7 @@ class JpaSensorStore implements SensorRepository {
 
   @Override
   public Optional<Sensor> findById(SensorId id) {
-    return repository.findById(id.value()).map(JpaSensorStore::toDomain);
+    return repository.findById(id.value()).map(JpaSensorRepository::toDomain);
   }
 
   @Override
@@ -63,7 +63,7 @@ class JpaSensorStore implements SensorRepository {
 
   @Override
   public List<Sensor> findAll() {
-    return repository.findAll(Sort.by("id")).stream().map(JpaSensorStore::toDomain).toList();
+    return repository.findAll(Sort.by("id")).stream().map(JpaSensorRepository::toDomain).toList();
   }
 
   private static Sensor toDomain(SensorEntity entity) {
