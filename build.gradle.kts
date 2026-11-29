@@ -1,25 +1,9 @@
-import net.ltgt.gradle.errorprone.errorprone
-
+// The Spring Boot application. Moves into the `app` module later in #55; shared conventions
+// (toolchain, Spotless, Error Prone, JUnit) come from buildSrc.
 plugins {
-	java
-	id("org.springframework.boot") version "4.2.0"
-	id("io.spring.dependency-management") version "1.1.7"
-	id("com.diffplug.spotless") version "8.12.0"
-	id("net.ltgt.errorprone") version "5.2.0"
-}
-
-group = "com.niallmccarra"
-version = "0.0.1-SNAPSHOT"
-
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(25)
-		vendor = JvmVendorSpec.AMAZON
-	}
-}
-
-repositories {
-	mavenCentral()
+	id("copperfjord.java-conventions")
+	alias(libs.plugins.spring.boot)
+	alias(libs.plugins.spring.dependency.management)
 }
 
 dependencies {
@@ -40,28 +24,5 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-testcontainers")
 	testImplementation("org.testcontainers:testcontainers-junit-jupiter")
 	testImplementation("org.testcontainers:testcontainers-postgresql")
-	testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
-	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-	errorprone("com.google.errorprone:error_prone_core:2.53.0")
-}
-
-// Formatting: `./gradlew spotlessApply` fixes it, `spotlessCheck` (part of `build`) fails on it.
-spotless {
-	java {
-		target("src/**/*.java")
-		googleJavaFormat("2.0.0")
-		removeUnusedImports()
-		formatAnnotations()
-	}
-}
-
-// Error Prone runs inside javac: ERROR-level bug patterns fail the compile.
-tasks.withType<JavaCompile>().configureEach {
-	options.errorprone {
-		disableWarningsInGeneratedCode = true
-	}
-}
-
-tasks.withType<Test> {
-	useJUnitPlatform()
+	testImplementation(libs.archunit.junit5)
 }

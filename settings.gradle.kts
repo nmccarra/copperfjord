@@ -4,3 +4,6 @@ plugins {
 }
 
 rootProject.name = "copperfjord"
+
+// Modules: the compiler enforces that dependencies point inwards (see #55).
+include("core", "web", "persistence")
