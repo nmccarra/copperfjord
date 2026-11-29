@@ -1,6 +1,7 @@
 package com.niallmccarra.copperfjord.adapter.in.web;
 
 import com.niallmccarra.copperfjord.domain.DomainValidationException;
+import com.niallmccarra.copperfjord.domain.DuplicateSensorNameException;
 import com.niallmccarra.copperfjord.domain.SensorNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -47,6 +48,15 @@ class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
     var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     problem.setTitle("Sensor not found");
     problem.setProperty("sensorId", exception.sensorId().value());
+    return withInstance(problem, request);
+  }
+
+  @ExceptionHandler(DuplicateSensorNameException.class)
+  ProblemDetail handleDuplicateSensorName(
+      DuplicateSensorNameException exception, HttpServletRequest request) {
+    var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    problem.setTitle("Sensor already exists");
+    problem.setProperty("name", exception.name());
     return withInstance(problem, request);
   }
 
