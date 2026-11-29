@@ -13,7 +13,7 @@ class MetricReadingTest {
   private static final Instant NOON = Instant.parse("2026-11-28T12:00:00Z");
 
   @Test
-  void holdsAPlausibleReading() {
+  void holdsAValidReading() {
     var reading = new MetricReading(SENSOR, MetricType.TEMPERATURE, 9.4, NOON);
 
     assertThat(reading.type()).isEqualTo(MetricType.TEMPERATURE);
@@ -22,7 +22,7 @@ class MetricReadingTest {
   }
 
   @Test
-  void rejectsAnImplausibleValueWithTheRangeInTheMessage() {
+  void rejectsAnInvalidValueWithTheRangeInTheMessage() {
     assertThatIllegalArgumentException()
         .isThrownBy(() -> new MetricReading(SENSOR, MetricType.HUMIDITY, 140, NOON))
         .withMessage("HUMIDITY must be between 0.0 and 100.0 %, was 140.0");

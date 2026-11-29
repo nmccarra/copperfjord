@@ -2,7 +2,7 @@ package com.niallmccarra.copperfjord.domain;
 
 /**
  * The kinds of weather metric a sensor can report, each with its unit and the range of values
- * considered plausible. Readings outside the range are rejected as sensor faults.
+ * considered valid. Readings outside the range are rejected as sensor faults.
  */
 public enum MetricType {
   TEMPERATURE("°C", -60, 60),
@@ -31,8 +31,8 @@ public enum MetricType {
     return max;
   }
 
-  /** Whether a value is a believable reading for this metric. */
-  public boolean isPlausible(double value) {
+  /** Whether a value is a valid reading for this metric. */
+  public boolean isValid(double value) {
     return value >= min && value <= max;
   }
 }

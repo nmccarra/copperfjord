@@ -27,14 +27,14 @@ class MetricTypeTest {
     "WIND_SPEED, 0, true",
     "WIND_SPEED, -0.1, false",
   })
-  void knowsWhichValuesArePlausible(MetricType type, double value, boolean plausible) {
-    assertThat(type.isPlausible(value)).isEqualTo(plausible);
+  void knowsWhichValuesAreValid(MetricType type, double value, boolean valid) {
+    assertThat(type.isValid(value)).isEqualTo(valid);
   }
 
   @Test
-  void treatsNanAsImplausible() {
+  void treatsNanAsInvalid() {
     for (var type : MetricType.values()) {
-      assertThat(type.isPlausible(Double.NaN)).as(type.name()).isFalse();
+      assertThat(type.isValid(Double.NaN)).as(type.name()).isFalse();
     }
   }
 }
