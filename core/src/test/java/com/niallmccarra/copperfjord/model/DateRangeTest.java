@@ -27,13 +27,14 @@ class DateRangeTest {
   void rejectsLessThanOneDay() {
     assertThatExceptionOfType(InvalidDateRangeException.class)
         .isThrownBy(() -> new DateRange(NOON, NOON.plus(Duration.ofHours(23))))
-        .withMessage("The date range must be between 1 and 31 days, was PT23H");
+        .withMessage("The date range must be between 1 and 31 days, was 23 hours");
   }
 
   @Test
   void rejectsMoreThan31Days() {
     assertThatExceptionOfType(InvalidDateRangeException.class)
-        .isThrownBy(() -> new DateRange(NOON, NOON.plus(Duration.ofDays(31)).plusSeconds(1)));
+        .isThrownBy(() -> new DateRange(NOON, NOON.plus(Duration.ofDays(31)).plusSeconds(1)))
+        .withMessage("The date range must be between 1 and 31 days, was 31 days 1 second");
   }
 
   @Test

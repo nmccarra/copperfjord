@@ -1,9 +1,11 @@
 package com.niallmccarra.copperfjord.config;
 
+import com.niallmccarra.copperfjord.repository.MetricStatisticsRepository;
 import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
 import com.niallmccarra.copperfjord.service.FindSensors;
 import com.niallmccarra.copperfjord.service.IngestReadings;
+import com.niallmccarra.copperfjord.service.QueryMetrics;
 import com.niallmccarra.copperfjord.service.RegisterSensor;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -29,6 +31,12 @@ class UseCaseConfiguration {
   @Bean
   IngestReadings ingestReadings(SensorRepository sensors, ReadingRepository readings, Clock clock) {
     return new IngestReadings(sensors, readings, clock);
+  }
+
+  @Bean
+  QueryMetrics queryMetrics(
+      SensorRepository sensors, MetricStatisticsRepository statistics, Clock clock) {
+    return new QueryMetrics(sensors, statistics, clock);
   }
 
   /** UTC system time. Tests can replace it with a fixed clock. */
