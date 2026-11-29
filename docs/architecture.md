@@ -1,0 +1,52 @@
+# Architecture
+
+The project uses hexagonal architecture (ports and adapters): the domain sits in the middle and knows nothing about HTTP or databases. Each layer is a Gradle module, so the compiler enforces the dependency rules.
+
+## Modules
+
+```
+            ┌──────────────── app ────────────────┐
+            │  Spring Boot main, wiring, fixtures │
+            └──┬──────────────┬────────────────┬──┘
+     runtimeOnly│              │implementation   │runtimeOnly
+               ▼              ▼                 ▼
+            ┌─────┐       ┌──────┐       ┌─────────────┐
+            │ web │──────▶│ core │◀──────│ persistence │
+            └─────┘       └──────┘       └─────────────┘
+         controllers    model, service,    JPA and JDBC
+         and DTOs       repository         repositories,
+                        interfaces         Flyway migrations
+```
+
+| Module | Contains | Depends on |
+|---|---|---|
+| `core` | `model` (records and domain exceptions), `service` (use cases), `repository` (interfaces, the ports) | Nothing, no Spring |
+| `web` | `controller`: REST controllers, request and response records, the error handler | `core` |
+| `persistence` | Repository implementations and the SQL | `core` |
+| `app` | The Spring Boot application, bean wiring and the demo fixtures | `core`; `web` and `persistence` at runtime only |
+
+The rules this gives you:
+- **`core` can't use Spring, JPA or HTTP types.** They aren't on its classpath.
+- **`web` and `persistence` can't see each other.** A controller can't reach a repository implementation, only a use case.
+- **`app` can't call adapter classes directly.** They're on its runtime classpath only, found by component scanning.
+
+Planting a wrong-way import fails the build, so there's no need for ArchUnit or similar tests.
+
+## A request, end to end
+
+`POST /api/v1/sensors/{id}/readings`:
+
+1. `ReadingController` (`web`) checks the JSON shape and maps it to domain types.
+2. `IngestReadings` (`core`) checks the sensor exists, the values are in range and the time isn't in the future.
+3. `ReadingRepository` (a `core` interface) is implemented by `JdbcReadingRepository` (`persistence`), which batch-inserts the readings in one transaction.
+4. Domain exceptions become problem-detail responses in `ProblemDetailExceptionHandler`: validation errors 400, unknown sensor 404, duplicate sensor name 409.
+
+## Persistence choices
+
+- **Sensors use Spring Data JPA:** simple entity CRUD.
+- **Readings and statistics use JDBC:** batch inserts and a single aggregate query ([`metric-statistics.sql`](../persistence/src/main/resources/sql/metric-statistics.sql)) that computes min, max, sum and average in one pass.
+- **Flyway owns the schema.** Hibernate only validates that the entities match it.
+
+## Wiring
+
+Use cases in `core` are plain classes. `app/config/UseCaseConfiguration` creates them as beans and injects a `Clock`, so time-based rules can be tested with a fixed clock.
