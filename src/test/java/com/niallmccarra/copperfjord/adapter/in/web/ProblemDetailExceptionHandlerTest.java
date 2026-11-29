@@ -9,10 +9,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.niallmccarra.copperfjord.domain.InvalidReadingException;
-import com.niallmccarra.copperfjord.domain.InvalidSensorException;
-import com.niallmccarra.copperfjord.domain.SensorId;
-import com.niallmccarra.copperfjord.domain.SensorNotFoundException;
+import com.niallmccarra.copperfjord.model.InvalidReadingException;
+import com.niallmccarra.copperfjord.model.InvalidSensorException;
+import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.model.SensorNotFoundException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

@@ -1,9 +1,9 @@
 package com.niallmccarra.copperfjord.adapter.in.web;
 
-import com.niallmccarra.copperfjord.application.IngestReadings;
-import com.niallmccarra.copperfjord.domain.InvalidReadingException;
-import com.niallmccarra.copperfjord.domain.MetricType;
-import com.niallmccarra.copperfjord.domain.SensorId;
+import com.niallmccarra.copperfjord.model.InvalidReadingException;
+import com.niallmccarra.copperfjord.model.MetricType;
+import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.service.IngestReadings;
 import jakarta.validation.Valid;
 import java.util.EnumMap;
 import java.util.Map;

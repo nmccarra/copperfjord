@@ -4,13 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.niallmccarra.copperfjord.TestcontainersConfiguration;
-import com.niallmccarra.copperfjord.application.port.ReadingStore;
-import com.niallmccarra.copperfjord.application.port.SensorStore;
-import com.niallmccarra.copperfjord.domain.Coordinates;
-import com.niallmccarra.copperfjord.domain.MetricReading;
-import com.niallmccarra.copperfjord.domain.MetricType;
-import com.niallmccarra.copperfjord.domain.NewSensor;
-import com.niallmccarra.copperfjord.domain.SensorId;
+import com.niallmccarra.copperfjord.model.Coordinates;
+import com.niallmccarra.copperfjord.model.MetricReading;
+import com.niallmccarra.copperfjord.model.MetricType;
+import com.niallmccarra.copperfjord.model.NewSensor;
+import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.repository.ReadingRepository;
+import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -25,7 +25,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Tests the {@link ReadingStore} port against a real Postgres. Each test's data is rolled back. */
+/**
+ * Tests the {@link ReadingRepository} port against a real Postgres. Each test's data is rolled
+ * back.
+ */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
@@ -33,8 +36,8 @@ class JdbcReadingStoreTest {
 
   private static final Instant NOON = Instant.parse("2026-11-28T12:00:00Z");
 
-  @Autowired private ReadingStore readings;
-  @Autowired private SensorStore sensors;
+  @Autowired private ReadingRepository readings;
+  @Autowired private SensorRepository sensors;
   @Autowired private JdbcTemplate jdbc;
 
   private SensorId sensorId;

@@ -5,11 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 import com.niallmccarra.copperfjord.TestcontainersConfiguration;
-import com.niallmccarra.copperfjord.application.port.SensorStore;
-import com.niallmccarra.copperfjord.domain.Coordinates;
-import com.niallmccarra.copperfjord.domain.DuplicateSensorNameException;
-import com.niallmccarra.copperfjord.domain.NewSensor;
-import com.niallmccarra.copperfjord.domain.SensorId;
+import com.niallmccarra.copperfjord.model.Coordinates;
+import com.niallmccarra.copperfjord.model.DuplicateSensorNameException;
+import com.niallmccarra.copperfjord.model.NewSensor;
+import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
@@ -18,7 +18,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Tests the {@link SensorStore} port against a real Postgres. Each test's data is rolled back. */
+/**
+ * Tests the {@link SensorRepository} port against a real Postgres. Each test's data is rolled back.
+ */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
@@ -27,7 +29,7 @@ class JpaSensorStoreTest {
   private static final Coordinates EYRE_SQUARE = new Coordinates(53.274, -9.049);
   private static final Coordinates SALTHILL = new Coordinates(53.259, -9.078);
 
-  @Autowired private SensorStore store;
+  @Autowired private SensorRepository store;
 
   @Test
   void addAssignsAnIdAndCreationTime() {

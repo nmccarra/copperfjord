@@ -1,7 +1,7 @@
 package com.niallmccarra.copperfjord.adapter.out.persistence;
 
-import com.niallmccarra.copperfjord.application.port.ReadingStore;
-import com.niallmccarra.copperfjord.domain.MetricReading;
+import com.niallmccarra.copperfjord.model.MetricReading;
+import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -10,15 +10,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Implements {@link ReadingStore} with JDBC batch inserts. Readings are written in bulk (ingestion
- * and fixtures), and Hibernate can't batch inserts into a table with database-generated IDs.
+ * Implements {@link ReadingRepository} with JDBC batch inserts. Readings are written in bulk
+ * (ingestion and fixtures), and Hibernate can't batch inserts into a table with database-generated
+ * IDs.
  *
  * <p>Large writes are sent in chunks of {@link #BATCH_SIZE} to bound memory and statement size.
  * Each chunk is a separate JDBC batch, so the method is {@code @Transactional} to keep the whole
  * write all-or-nothing.
  */
 @Component
-class JdbcReadingStore implements ReadingStore {
+class JdbcReadingStore implements ReadingRepository {
 
   static final int BATCH_SIZE = 500;
 

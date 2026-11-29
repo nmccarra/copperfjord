@@ -6,9 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.niallmccarra.copperfjord.TestcontainersConfiguration;
-import com.niallmccarra.copperfjord.application.port.SensorStore;
-import com.niallmccarra.copperfjord.domain.Coordinates;
-import com.niallmccarra.copperfjord.domain.NewSensor;
+import com.niallmccarra.copperfjord.model.Coordinates;
+import com.niallmccarra.copperfjord.model.NewSensor;
+import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +34,7 @@ import org.springframework.web.context.WebApplicationContext;
 class ReadingApiIntegrationTest {
 
   @Autowired private WebApplicationContext context;
-  @Autowired private SensorStore sensors;
+  @Autowired private SensorRepository sensors;
   @Autowired private JdbcTemplate jdbc;
 
   private MockMvc mvc;

@@ -1,11 +1,11 @@
 package com.niallmccarra.copperfjord.adapter.out.persistence;
 
-import com.niallmccarra.copperfjord.application.port.SensorStore;
-import com.niallmccarra.copperfjord.domain.Coordinates;
-import com.niallmccarra.copperfjord.domain.DuplicateSensorNameException;
-import com.niallmccarra.copperfjord.domain.NewSensor;
-import com.niallmccarra.copperfjord.domain.Sensor;
-import com.niallmccarra.copperfjord.domain.SensorId;
+import com.niallmccarra.copperfjord.model.Coordinates;
+import com.niallmccarra.copperfjord.model.DuplicateSensorNameException;
+import com.niallmccarra.copperfjord.model.NewSensor;
+import com.niallmccarra.copperfjord.model.Sensor;
+import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
@@ -14,9 +14,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
-/** Implements {@link SensorStore} with JPA, mapping between entities and domain objects. */
+/** Implements {@link SensorRepository} with JPA, mapping between entities and domain objects. */
 @Component
-class JpaSensorStore implements SensorStore {
+class JpaSensorStore implements SensorRepository {
 
   private static final String UNIQUE_VIOLATION = "23505";
 

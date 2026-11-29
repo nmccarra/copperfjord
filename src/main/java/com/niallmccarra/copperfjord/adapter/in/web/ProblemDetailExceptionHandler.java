@@ -1,8 +1,8 @@
 package com.niallmccarra.copperfjord.adapter.in.web;
 
-import com.niallmccarra.copperfjord.domain.DomainValidationException;
-import com.niallmccarra.copperfjord.domain.DuplicateSensorNameException;
-import com.niallmccarra.copperfjord.domain.SensorNotFoundException;
+import com.niallmccarra.copperfjord.model.DomainValidationException;
+import com.niallmccarra.copperfjord.model.DuplicateSensorNameException;
+import com.niallmccarra.copperfjord.model.SensorNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.Map;
