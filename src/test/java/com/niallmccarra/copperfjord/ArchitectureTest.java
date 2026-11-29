@@ -12,10 +12,24 @@ import com.tngtech.archunit.lang.ArchRule;
 import org.springframework.stereotype.Component;
 
 /**
- * Enforces the ports-and-adapters structure described in each package's {@code package-info}.
+ * Enforces the ports-and-adapters (hexagonal) structure:
  *
- * <p>Rules allow empty packages ({@code allowEmptyShould}) because most packages have no classes
- * yet; each rule starts checking as soon as classes arrive.
+ * <pre>
+ * domain/                    plain Java model, value objects, domain exceptions
+ * application/               use cases, as plain classes called by inbound adapters
+ * application/port/          outbound ports: interfaces for what the core needs
+ * adapter/in/web/            controllers, request and response DTOs, error mapping
+ * adapter/in/fixtures/       fixture loader
+ * adapter/out/persistence/   JPA entities, repositories, JDBC queries, mappers implementing ports
+ * config/                    Spring wiring: use cases as beans, ports bound to adapters
+ * </pre>
+ *
+ * <p>Use cases have no inbound interfaces: controllers call them directly, which keeps the
+ * dependency direction the same with one file less per use case. Outbound ports are where the
+ * inversion matters, so the core depends on {@code application.port} interfaces, never on adapters.
+ *
+ * <p>Packages are created when their first class arrives, so rules allow empty packages ({@code
+ * allowEmptyShould}) and start checking as soon as classes exist.
  */
 @AnalyzeClasses(
     packages = "com.niallmccarra.copperfjord",
