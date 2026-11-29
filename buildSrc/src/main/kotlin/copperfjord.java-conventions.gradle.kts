@@ -42,8 +42,11 @@ spotless {
 	}
 }
 
-// Error Prone runs inside javac: ERROR-level bug patterns fail the compile.
 tasks.withType<JavaCompile>().configureEach {
+	// Keep parameter names in class files, so Spring can bind @PathVariable/@RequestParam by name.
+	// Spring Boot's plugin adds this only to the module it's applied to (app), not to web.
+	options.compilerArgs.add("-parameters")
+	// Error Prone runs inside javac: ERROR-level bug patterns fail the compile.
 	options.errorprone {
 		disableWarningsInGeneratedCode = true
 	}
