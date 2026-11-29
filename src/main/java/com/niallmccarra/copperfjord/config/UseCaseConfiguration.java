@@ -1,10 +1,10 @@
 package com.niallmccarra.copperfjord.config;
 
-import com.niallmccarra.copperfjord.application.FindSensors;
-import com.niallmccarra.copperfjord.application.IngestReadings;
-import com.niallmccarra.copperfjord.application.RegisterSensor;
-import com.niallmccarra.copperfjord.application.port.ReadingStore;
-import com.niallmccarra.copperfjord.application.port.SensorStore;
+import com.niallmccarra.copperfjord.repository.ReadingRepository;
+import com.niallmccarra.copperfjord.repository.SensorRepository;
+import com.niallmccarra.copperfjord.service.FindSensors;
+import com.niallmccarra.copperfjord.service.IngestReadings;
+import com.niallmccarra.copperfjord.service.RegisterSensor;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,17 +17,17 @@ import org.springframework.context.annotation.Configuration;
 class UseCaseConfiguration {
 
   @Bean
-  RegisterSensor registerSensor(SensorStore sensors) {
+  RegisterSensor registerSensor(SensorRepository sensors) {
     return new RegisterSensor(sensors);
   }
 
   @Bean
-  FindSensors findSensors(SensorStore sensors) {
+  FindSensors findSensors(SensorRepository sensors) {
     return new FindSensors(sensors);
   }
 
   @Bean
-  IngestReadings ingestReadings(SensorStore sensors, ReadingStore readings, Clock clock) {
+  IngestReadings ingestReadings(SensorRepository sensors, ReadingRepository readings, Clock clock) {
     return new IngestReadings(sensors, readings, clock);
   }
 

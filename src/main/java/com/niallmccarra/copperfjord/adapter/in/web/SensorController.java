@@ -1,10 +1,10 @@
 package com.niallmccarra.copperfjord.adapter.in.web;
 
-import com.niallmccarra.copperfjord.application.FindSensors;
-import com.niallmccarra.copperfjord.application.RegisterSensor;
-import com.niallmccarra.copperfjord.domain.Coordinates;
-import com.niallmccarra.copperfjord.domain.NewSensor;
-import com.niallmccarra.copperfjord.domain.SensorId;
+import com.niallmccarra.copperfjord.model.Coordinates;
+import com.niallmccarra.copperfjord.model.NewSensor;
+import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.service.FindSensors;
+import com.niallmccarra.copperfjord.service.RegisterSensor;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
