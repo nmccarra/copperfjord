@@ -1,0 +1,151 @@
+package com.niallmccarra.copperfjord.controller;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.niallmccarra.copperfjord.model.MetricReading;
+import com.niallmccarra.copperfjord.model.MetricType;
+import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.model.SensorNotFoundException;
+import com.niallmccarra.copperfjord.service.IngestReadings;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+/** The controller on its own: HTTP in and out, with the use case mocked. */
+class ReadingControllerTest {
+
+  private static final SensorId SENSOR = new SensorId(1);
+  private static final Instant NOON = Instant.parse("2026-11-28T12:00:00Z");
+
+  private final IngestReadings ingestReadings = mock(IngestReadings.class);
+  private final MockMvc mvc =
+      MockMvcBuilders.standaloneSetup(new ReadingController(ingestReadings))
+          .setControllerAdvice(new ProblemDetailExceptionHandler())
+          .build();
+
+  @Test
+  void ingestsAndReturns201WithASummary() throws Exception {
+    when(ingestReadings.ingest(
+            SENSOR, NOON, Map.of(MetricType.TEMPERATURE, 9.4, MetricType.WIND_SPEED, 22.0)))
+        .thenReturn(
+            List.of(
+                new MetricReading(SENSOR, MetricType.TEMPERATURE, 9.4, NOON),
+                new MetricReading(SENSOR, MetricType.WIND_SPEED, 22.0, NOON)));
+
+    submit(
+            "/api/v1/sensors/1/readings",
+            """
+            {"recordedAt": "2026-11-28T12:00:00Z", "metrics": {"temperature": 9.4, "wind_speed": 22}}
+            """)
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.sensorId").value(1))
+        .andExpect(jsonPath("$.recordedAt").value("2026-11-28T12:00:00Z"))
+        .andExpect(jsonPath("$.stored").value(2));
+  }
+
+  @Test
+  void convertsAnOffsetTimestampToTheSameInstant() throws Exception {
+    when(ingestReadings.ingest(eq(SENSOR), eq(NOON), any())).thenReturn(List.of());
+
+    submit(
+            "/api/v1/sensors/1/readings",
+            """
+            {"recordedAt": "2026-11-28T13:00:00+01:00", "metrics": {"temperature": 9.4}}
+            """)
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.recordedAt").value("2026-11-28T12:00:00Z"));
+  }
+
+  @Test
+  void rejectsMissingTimeAndMetrics() throws Exception {
+    submit("/api/v1/sensors/1/readings", "{}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[*].field").value(hasItem("recordedAt")))
+        .andExpect(jsonPath("$.errors[*].field").value(hasItem("metrics")));
+    verifyNoInteractions(ingestReadings);
+  }
+
+  @Test
+  void rejectsANullMetricValue() throws Exception {
+    submit(
+            "/api/v1/sensors/1/readings",
+            """
+            {"recordedAt": "2026-11-28T12:00:00Z", "metrics": {"temperature": null}}
+            """)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("metrics[temperature]"));
+    verifyNoInteractions(ingestReadings);
+  }
+
+  @Test
+  void rejectsATimestampWithoutAnOffset() throws Exception {
+    submit(
+            "/api/v1/sensors/1/readings",
+            """
+            {"recordedAt": "2026-11-28T12:00:00", "metrics": {"temperature": 9.4}}
+            """)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.title").value("Unreadable request body"))
+        .andExpect(jsonPath("$.detail").value(containsString("timestamps include an offset")));
+    verifyNoInteractions(ingestReadings);
+  }
+
+  @Test
+  void rejectsAnUnknownMetricListingTheValidOnes() throws Exception {
+    submit(
+            "/api/v1/sensors/1/readings",
+            """
+            {"recordedAt": "2026-11-28T12:00:00Z", "metrics": {"pressure": 1013}}
+            """)
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            jsonPath("$.detail")
+                .value(
+                    "Unknown metric 'pressure'; expected one of temperature, humidity, wind_speed"));
+    verifyNoInteractions(ingestReadings);
+  }
+
+  @Test
+  void rejectsTheSameMetricGivenTwiceInDifferentCase() throws Exception {
+    submit(
+            "/api/v1/sensors/1/readings",
+            """
+            {"recordedAt": "2026-11-28T12:00:00Z", "metrics": {"temperature": 9.4, "TEMPERATURE": 9.5}}
+            """)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value("Metric 'TEMPERATURE' is given more than once"));
+    verifyNoInteractions(ingestReadings);
+  }
+
+  @Test
+  void returns404ForAnUnknownSensor() throws Exception {
+    when(ingestReadings.ingest(eq(new SensorId(42)), any(), any()))
+        .thenThrow(new SensorNotFoundException(new SensorId(42)));
+
+    submit(
+            "/api/v1/sensors/42/readings",
+            """
+            {"recordedAt": "2026-11-28T12:00:00Z", "metrics": {"temperature": 9.4}}
+            """)
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.sensorId").value(42));
+  }
+
+  private ResultActions submit(String path, String body) throws Exception {
+    return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body));
+  }
+}
