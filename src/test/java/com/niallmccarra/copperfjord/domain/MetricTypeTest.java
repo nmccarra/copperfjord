@@ -1,6 +1,7 @@
 package com.niallmccarra.copperfjord.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,6 +30,25 @@ class MetricTypeTest {
   })
   void knowsWhichValuesAreValid(MetricType type, double value, boolean valid) {
     assertThat(type.isValid(value)).isEqualTo(valid);
+  }
+
+  @Test
+  void hasALowercaseApiName() {
+    assertThat(MetricType.WIND_SPEED.apiName()).isEqualTo("wind_speed");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"temperature, TEMPERATURE", "Humidity, HUMIDITY", "WIND_SPEED, WIND_SPEED"})
+  void findsAMetricByNameIgnoringCase(String name, MetricType expected) {
+    assertThat(MetricType.fromName(name)).isEqualTo(expected);
+  }
+
+  @Test
+  void rejectsAnUnknownNameListingTheValidOnes() {
+    assertThatExceptionOfType(InvalidReadingException.class)
+        .isThrownBy(() -> MetricType.fromName("pressure"))
+        .withMessage(
+            "Unknown metric 'pressure'; expected one of temperature, humidity, wind_speed");
   }
 
   @Test
