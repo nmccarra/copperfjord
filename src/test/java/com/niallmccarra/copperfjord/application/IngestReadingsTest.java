@@ -1,0 +1,103 @@
+package com.niallmccarra.copperfjord.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+
+import com.niallmccarra.copperfjord.domain.Coordinates;
+import com.niallmccarra.copperfjord.domain.InvalidReadingException;
+import com.niallmccarra.copperfjord.domain.MetricReading;
+import com.niallmccarra.copperfjord.domain.MetricType;
+import com.niallmccarra.copperfjord.domain.NewSensor;
+import com.niallmccarra.copperfjord.domain.SensorId;
+import com.niallmccarra.copperfjord.domain.SensorNotFoundException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class IngestReadingsTest {
+
+  private static final Instant NOW = Instant.parse("2026-11-28T12:00:00Z");
+
+  private final InMemorySensorStore sensors = new InMemorySensorStore();
+  private final InMemoryReadingStore readings = new InMemoryReadingStore();
+  private final IngestReadings ingestReadings =
+      new IngestReadings(sensors, readings, Clock.fixed(NOW, ZoneOffset.UTC));
+
+  private SensorId sensorId;
+
+  @BeforeEach
+  void registerSensor() {
+    sensorId = sensors.add(new NewSensor("Eyre Square", new Coordinates(53.274, -9.049))).id();
+  }
+
+  @Test
+  void storesOneReadingPerMetric() {
+    var stored =
+        ingestReadings.ingest(
+            sensorId, NOW, Map.of(MetricType.TEMPERATURE, 9.4, MetricType.HUMIDITY, 82.0));
+
+    assertThat(stored)
+        .containsExactlyInAnyOrder(
+            new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOW),
+            new MetricReading(sensorId, MetricType.HUMIDITY, 82.0, NOW));
+    assertThat(readings.stored()).containsExactlyInAnyOrderElementsOf(stored);
+  }
+
+  @Test
+  void acceptsReadingsFromThePast() {
+    var lastWeek = NOW.minusSeconds(7 * 24 * 3600);
+
+    ingestReadings.ingest(sensorId, lastWeek, Map.of(MetricType.TEMPERATURE, 9.4));
+
+    assertThat(readings.stored()).extracting(MetricReading::recordedAt).containsExactly(lastWeek);
+  }
+
+  @Test
+  void rejectsAnUnknownSensorAndStoresNothing() {
+    var unknown = new SensorId(999);
+
+    assertThatExceptionOfType(SensorNotFoundException.class)
+        .isThrownBy(() -> ingestReadings.ingest(unknown, NOW, Map.of(MetricType.TEMPERATURE, 9.4)));
+    assertThat(readings.stored()).isEmpty();
+  }
+
+  @Test
+  void requiresAtLeastOneMetric() {
+    assertThatExceptionOfType(InvalidReadingException.class)
+        .isThrownBy(() -> ingestReadings.ingest(sensorId, NOW, Map.of()))
+        .withMessage("At least one metric is required");
+  }
+
+  @Test
+  void acceptsATimeUpToTheAllowedClockSkewAhead() {
+    var latestAllowed = NOW.plus(IngestReadings.MAX_CLOCK_SKEW);
+
+    ingestReadings.ingest(sensorId, latestAllowed, Map.of(MetricType.TEMPERATURE, 9.4));
+
+    assertThat(readings.stored()).hasSize(1);
+  }
+
+  @Test
+  void rejectsATimeBeyondTheAllowedClockSkewAndStoresNothing() {
+    var tooLate = NOW.plus(IngestReadings.MAX_CLOCK_SKEW).plusSeconds(1);
+
+    assertThatExceptionOfType(InvalidReadingException.class)
+        .isThrownBy(
+            () -> ingestReadings.ingest(sensorId, tooLate, Map.of(MetricType.TEMPERATURE, 9.4)))
+        .withMessage("Reading time 2026-11-28T12:01:01Z is in the future");
+    assertThat(readings.stored()).isEmpty();
+  }
+
+  @Test
+  void rejectsTheWholeBatchIfAnyValueIsOutOfRange() {
+    assertThatExceptionOfType(InvalidReadingException.class)
+        .isThrownBy(() ->
+            ingestReadings.ingest(
+                sensorId, NOW, Map.of(MetricType.TEMPERATURE, 9.4, MetricType.HUMIDITY, 140.0)))
+        .withMessageContaining("HUMIDITY");
+    assertThat(readings.stored()).isEmpty();
+  }
+}
