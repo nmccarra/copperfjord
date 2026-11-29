@@ -1,4 +1,6 @@
-# copperfjord
+<p align="center"><img src="docs/images/weather.svg" width="96" alt=""></p>
+
+<h1 align="center">copperfjord</h1>
 
 A REST API that takes in weather readings from sensors and answers aggregate queries: min, max, sum or average of temperature, humidity and wind speed, for chosen sensors over a date range.
 

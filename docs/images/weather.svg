@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Sun behind a cloud">
+  <g stroke="#F5B301" stroke-width="4" stroke-linecap="round">
+    <line x1="36" y1="8" x2="36" y2="16"/>
+    <line x1="12" y1="32" x2="20" y2="32"/>
+    <line x1="19" y1="15" x2="24.7" y2="20.7"/>
+    <line x1="53" y1="15" x2="47.3" y2="20.7"/>
+    <line x1="19" y1="49" x2="24.7" y2="43.3"/>
+  </g>
+  <circle cx="36" cy="32" r="12" fill="#FFC83D"/>
+  <path d="M30 78h44a14 14 0 0 0 1-28 20 20 0 0 0-38-4 16 16 0 0 0-7 32z" fill="#E8EEF5" stroke="#7A8CA3" stroke-width="3" stroke-linejoin="round"/>
+</svg>
