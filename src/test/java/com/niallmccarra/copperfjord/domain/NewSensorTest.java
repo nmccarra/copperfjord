@@ -1,7 +1,7 @@
 package com.niallmccarra.copperfjord.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ class NewSensorTest {
   @ParameterizedTest
   @ValueSource(strings = {"", "   ", "\t"})
   void rejectsABlankName(String name) {
-    assertThatIllegalArgumentException()
+    assertThatExceptionOfType(InvalidSensorException.class)
         .isThrownBy(() -> new NewSensor(name, GALWAY))
         .withMessageContaining("blank");
   }
@@ -36,7 +36,8 @@ class NewSensorTest {
   void rejectsANameOverTheMaximumLength() {
     var name = "x".repeat(NewSensor.MAX_NAME_LENGTH + 1);
 
-    assertThatIllegalArgumentException().isThrownBy(() -> new NewSensor(name, GALWAY));
+    assertThatExceptionOfType(InvalidSensorException.class)
+        .isThrownBy(() -> new NewSensor(name, GALWAY));
   }
 
   @Test

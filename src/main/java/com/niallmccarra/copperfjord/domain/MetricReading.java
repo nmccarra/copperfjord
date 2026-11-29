@@ -11,7 +11,7 @@ public record MetricReading(SensorId sensorId, MetricType type, double value, In
     Objects.requireNonNull(type, "type");
     Objects.requireNonNull(recordedAt, "recordedAt");
     if (!type.isValid(value)) {
-      throw new IllegalArgumentException(
+      throw new InvalidReadingException(
           "%s must be between %s and %s %s, was %s"
               .formatted(type, type.min(), type.max(), type.unit(), value));
     }

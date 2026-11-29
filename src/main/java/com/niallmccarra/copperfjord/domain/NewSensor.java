@@ -12,10 +12,10 @@ public record NewSensor(String name, Coordinates location) {
     Objects.requireNonNull(location, "location");
     name = name.strip();
     if (name.isEmpty()) {
-      throw new IllegalArgumentException("Sensor name must not be blank");
+      throw new InvalidSensorException("Sensor name must not be blank");
     }
     if (name.length() > MAX_NAME_LENGTH) {
-      throw new IllegalArgumentException(
+      throw new InvalidSensorException(
           "Sensor name must be at most " + MAX_NAME_LENGTH + " characters");
     }
   }
