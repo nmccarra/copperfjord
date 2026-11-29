@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.adapter.out.persistence;
+package com.niallmccarra.copperfjord.persistence;
 
 import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.repository.ReadingRepository;
@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
  * write all-or-nothing.
  */
 @Component
-class JdbcReadingStore implements ReadingRepository {
+class JdbcReadingRepository implements ReadingRepository {
 
   static final int BATCH_SIZE = 500;
 
@@ -28,7 +28,7 @@ class JdbcReadingStore implements ReadingRepository {
 
   private final JdbcTemplate jdbc;
 
-  JdbcReadingStore(JdbcTemplate jdbc) {
+  JdbcReadingRepository(JdbcTemplate jdbc) {
     this.jdbc = jdbc;
   }
 

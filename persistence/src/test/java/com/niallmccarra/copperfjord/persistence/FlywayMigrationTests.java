@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord;
+package com.niallmccarra.copperfjord.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

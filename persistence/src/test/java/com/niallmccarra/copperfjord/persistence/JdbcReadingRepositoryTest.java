@@ -1,9 +1,8 @@
-package com.niallmccarra.copperfjord.adapter.out.persistence;
+package com.niallmccarra.copperfjord.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.niallmccarra.copperfjord.TestcontainersConfiguration;
 import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.model.MetricType;
@@ -32,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
-class JdbcReadingStoreTest {
+class JdbcReadingRepositoryTest {
 
   private static final Instant NOON = Instant.parse("2026-11-28T12:00:00Z");
 
@@ -119,7 +118,7 @@ class JdbcReadingStoreTest {
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   void storesNothingWhenAnyReadingInAMultiChunkWriteFails() {
     var batch = new ArrayList<MetricReading>();
-    for (int i = 0; i < JdbcReadingStore.BATCH_SIZE; i++) {
+    for (int i = 0; i < JdbcReadingRepository.BATCH_SIZE; i++) {
       batch.add(new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON.plusSeconds(i)));
     }
     batch.add(new MetricReading(new SensorId(999_999), MetricType.TEMPERATURE, 9.4, NOON));

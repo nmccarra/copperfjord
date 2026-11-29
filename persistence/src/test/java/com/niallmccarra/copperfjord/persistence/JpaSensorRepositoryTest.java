@@ -1,10 +1,9 @@
-package com.niallmccarra.copperfjord.adapter.out.persistence;
+package com.niallmccarra.copperfjord.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
-import com.niallmccarra.copperfjord.TestcontainersConfiguration;
 import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.DuplicateSensorNameException;
 import com.niallmccarra.copperfjord.model.NewSensor;
@@ -24,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
-class JpaSensorStoreTest {
+class JpaSensorRepositoryTest {
 
   private static final Coordinates EYRE_SQUARE = new Coordinates(53.274, -9.049);
   private static final Coordinates SALTHILL = new Coordinates(53.259, -9.078);

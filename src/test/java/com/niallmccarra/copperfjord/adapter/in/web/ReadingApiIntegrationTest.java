@@ -5,9 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.niallmccarra.copperfjord.TestcontainersConfiguration;
 import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.NewSensor;
+import com.niallmccarra.copperfjord.persistence.TestcontainersConfiguration;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
