@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.within;
 import com.niallmccarra.copperfjord.TestcontainersConfiguration;
 import com.niallmccarra.copperfjord.application.port.SensorStore;
 import com.niallmccarra.copperfjord.domain.Coordinates;
+import com.niallmccarra.copperfjord.domain.DuplicateSensorNameException;
 import com.niallmccarra.copperfjord.domain.NewSensor;
 import com.niallmccarra.copperfjord.domain.SensorId;
 import java.time.Instant;
@@ -15,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Tests the {@link SensorStore} port against a real Postgres. Each test's data is rolled back. */
@@ -72,6 +72,7 @@ class JpaSensorStoreTest {
     store.add(new NewSensor("Eyre Square", EYRE_SQUARE));
 
     assertThatThrownBy(() -> store.add(new NewSensor("Eyre Square", SALTHILL)))
-        .isInstanceOf(DataIntegrityViolationException.class);
+        .isInstanceOf(DuplicateSensorNameException.class)
+        .hasMessage("A sensor named 'Eyre Square' already exists");
   }
 }
