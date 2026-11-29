@@ -96,18 +96,6 @@ class ReadingGeneratorTest {
     assertThat(coastal).isGreaterThan(inland + 5);
   }
 
-  @Test
-  void generatesASingleMomentForLiveReadings() {
-    var now = Instant.parse("2026-11-28T15:00:00Z");
-
-    var readings = generator.generateAt(ID, INLAND, now);
-
-    assertThat(readings)
-        .extracting(MetricReading::type)
-        .containsExactly(MetricType.TEMPERATURE, MetricType.HUMIDITY, MetricType.WIND_SPEED);
-    assertThat(readings).allMatch(reading -> reading.recordedAt().equals(now));
-  }
-
   private static List<Double> values(List<MetricReading> readings, MetricType type) {
     return readings.stream().filter(r -> r.type() == type).map(MetricReading::value).toList();
   }

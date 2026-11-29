@@ -49,12 +49,6 @@ class ReadingGenerator {
     return readings;
   }
 
-  /** One reading per metric at a single moment, for the live scheduled job. */
-  List<MetricReading> generateAt(SensorId sensorId, GalwaySensor sensor, Instant time) {
-    var random = new Random(seed ^ sensor.name().hashCode() ^ time.getEpochSecond());
-    return readingsAt(sensorId, sensor, time, random);
-  }
-
   private static List<MetricReading> readingsAt(
       SensorId sensorId, GalwaySensor sensor, Instant time, Random random) {
     var temperature = temperature(sensor, time, random);
