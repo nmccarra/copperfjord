@@ -16,6 +16,8 @@ With the app running:
 
 A new endpoint appears in the spec automatically. Add its tag and error responses in `OpenApiConfiguration`.
 
+Each GitHub release has the spec attached as `openapi.json`, for generating client types from a fixed version (see [CI](ci.md#releases)).
+
 `OpenApiIntegrationTest` (`app`) checks that the spec lists every endpoint with its status codes, and that the allowed metric and statistic names match the domain's enums.
 
 ## Sensors

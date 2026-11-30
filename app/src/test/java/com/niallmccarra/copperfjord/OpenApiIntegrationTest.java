@@ -10,6 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.Statistic;
 import com.niallmccarra.copperfjord.persistence.TestcontainersConfiguration;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +23,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-/** The OpenAPI spec generated from the real application, and the Swagger UI that renders it. */
+/**
+ * The OpenAPI spec generated from the real application, and the Swagger UI that renders it. Also
+ * writes the spec to {@code build/openapi/openapi.json}, which the release workflow attaches to
+ * each GitHub release.
+ */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class OpenApiIntegrationTest {
@@ -98,6 +105,20 @@ class OpenApiIntegrationTest {
   void specContainsOnlyTheApi() throws Exception {
     mvc.perform(get("/v3/api-docs"))
         .andExpect(jsonPath("$.paths['/actuator/health']").doesNotExist());
+  }
+
+  /** Not a check: saves the spec for the release workflow (.github/workflows/release.yml). */
+  @Test
+  void writesTheSpecForReleases() throws Exception {
+    var spec =
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString(StandardCharsets.UTF_8);
+    var file = Path.of("build", "openapi", "openapi.json");
+    Files.createDirectories(file.getParent());
+    Files.writeString(file, spec);
   }
 
   @Test
