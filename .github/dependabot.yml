@@ -1,0 +1,27 @@
+# Dependabot version updates: a weekly PR per ecosystem, with minor and patch updates grouped so
+# they arrive as one PR. Major updates get their own PRs, since they may need code changes.
+# Security updates for vulnerable dependencies are separate and come from Dependabot alerts.
+version: 2
+updates:
+  # Gradle: the version catalog (gradle/libs.versions.toml), buildSrc, settings plugins and
+  # the wrapper. Spring-managed libraries follow the Spring Boot version.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    groups:
+      gradle-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The actions used in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
