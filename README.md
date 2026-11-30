@@ -42,12 +42,12 @@ Errors use RFC 9457 problem details. Request and response examples are in the [A
 
 | Area | Technology |
 |---|---|
-| Language and build | [Java 25 (Corretto), Gradle with the Kotlin DSL](docs/stack/java-and-gradle.md) |
-| Framework | [Spring Boot 4: Web MVC, Validation, Actuator](docs/stack/spring-boot.md) |
-| Code quality | [Spotless with google-java-format, Error Prone](docs/stack/code-quality.md) |
-| CI | [GitHub Actions](docs/stack/ci.md) |
+| Language and build | Java 25 (Corretto), Gradle with the Kotlin DSL |
+| Framework | Spring Boot 4: Web MVC, Validation, Actuator |
+| Code quality | [Spotless with google-java-format, Error Prone](docs/code-quality.md) |
+| CI | [GitHub Actions](docs/ci.md) |
 
-Each page covers why the technology was chosen, how it's wired in, and the alternatives. See the [stack index](docs/stack/README.md).
+The linked pages cover why the tool was chosen and how it's wired in.
 
 ## Assumptions
 

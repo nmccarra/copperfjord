@@ -12,7 +12,7 @@
 
 ## How it's wired in
 
-One workflow, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), runs on every pull request and every push to `main`:
+One workflow, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), runs on every pull request and every push to `main`:
 
 1. **`actions/checkout`** checks out the code.
 2. **`actions/setup-java`** installs Corretto 25, the same JDK as the Gradle toolchain.
@@ -25,12 +25,6 @@ Conventions:
 - **The token has read-only access** (`permissions: contents: read`).
 - **A new push to a PR cancels its older run.** Runs on `main` always finish.
 - **A 15-minute timeout** stops a stuck run, for example a container that never starts.
-
-## Alternatives not chosen
-
-- **Jenkins or CircleCI:** an external service to set up and maintain, for no gain here.
-- **Running checks only locally:** easy to skip.
-- **Separate jobs for formatting, compiling and testing:** faster feedback on formatting, but each job pays the setup cost again, and the whole build takes only a few minutes.
 
 ## Useful commands and links
 

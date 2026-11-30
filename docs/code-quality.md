@@ -13,7 +13,7 @@
 
 ## How it's wired in
 
-Both are set up once in the [`copperfjord.java-conventions`](../../buildSrc/src/main/kotlin/copperfjord.java-conventions.gradle.kts) convention plugin, so every module gets them. Their versions are in [`gradle/libs.versions.toml`](../../gradle/libs.versions.toml).
+Both are set up once in the [`copperfjord.java-conventions`](../buildSrc/src/main/kotlin/copperfjord.java-conventions.gradle.kts) convention plugin, so every module gets them. Their versions are in [`gradle/libs.versions.toml`](../gradle/libs.versions.toml).
 
 - **Spotless** formats `src/**/*.java` with google-java-format, removes unused imports and keeps type annotations next to the type they annotate. `spotlessCheck` is part of `./gradlew build`, so unformatted code fails the build locally and in CI.
 - **Error Prone** is added to the `errorprone` configuration and enabled on every `JavaCompile` task. ERROR-level checks fail the compile and WARNING-level checks are printed. Generated code is skipped.
@@ -21,13 +21,6 @@ Both are set up once in the [`copperfjord.java-conventions`](../../buildSrc/src/
 Conventions:
 - Run `./gradlew spotlessApply` before committing, or set the IDE to google-java-format.
 - Don't suppress an Error Prone check without a comment explaining why.
-
-## Alternatives not chosen
-
-- **Checkstyle:** enforces style rules but doesn't fix them, so it's noisier than a formatter.
-- **SpotBugs or PMD:** overlap with Error Prone and report more false positives.
-- **SonarQube Cloud:** a hosted dashboard that mostly duplicates these checks.
-- **Palantir Java Format:** a google-java-format fork with longer lines. Either would do. Google's is the more common default.
 
 ## Useful commands and links
 

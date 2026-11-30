@@ -5,4 +5,4 @@
 ## Checklist
 - [ ] Tests cover the change.
 - [ ] Docs are updated (README, `docs/`).
-- [ ] A new technology has its page in `docs/stack/` and a row in both stack tables.
+- [ ] A new technology has a row in the README's technology stack table.
