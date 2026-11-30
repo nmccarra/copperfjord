@@ -1,5 +1,6 @@
-# Local Postgres. Spring Boot's Docker Compose support starts it on `./gradlew bootRun`
-# and connects to it automatically; run `docker compose up -d` to start it on its own.
+# Local Postgres, and the API behind the "app" profile.
+# Spring Boot's Docker Compose support starts Postgres on `./gradlew bootRun` and connects to it
+# automatically; run `docker compose up -d` to start it on its own.
 services:
   postgres:
     image: postgres:18-alpine
@@ -14,3 +15,21 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # The API, built from the Dockerfile. Behind the "app" profile, so `./gradlew bootRun` and a plain
+  # `docker compose up` start only Postgres. To run both with only Docker installed:
+  #   docker compose --profile app up --build
+  app:
+    profiles: [app]
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/copperfjord
+      SPRING_DATASOURCE_USERNAME: copperfjord
+      SPRING_DATASOURCE_PASSWORD: copperfjord
+      # Set to "fixtures" to load the demo data: SPRING_PROFILES_ACTIVE=fixtures docker compose ...
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+    ports:
+      - "8080:8080"

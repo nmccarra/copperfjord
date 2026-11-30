@@ -1,0 +1,9 @@
+# Keep the build context small and free of local build output and machine-specific files.
+.git
+.github
+.gradle
+.idea
+**/build
+**/.gradle
+*.iml
+docs

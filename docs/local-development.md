@@ -20,6 +20,25 @@ How it's wired in:
 - **[`app/build.gradle.kts`](../app/build.gradle.kts)** adds `spring-boot-docker-compose` as `developmentOnly`, so `bootRun` uses it but the built jar and the tests don't. `bootRun` runs from the repository root, where `compose.yaml` lives.
 - **[`TestCopperfjordApplication`](../app/src/test/java/com/niallmccarra/copperfjord/TestCopperfjordApplication.java)** is the entry point for `bootTestRun`.
 
+### Running in Docker
+
+With only Docker installed, no Java needed:
+
+```sh
+docker compose --profile app up --build                                   # empty database
+SPRING_PROFILES_ACTIVE=fixtures docker compose --profile app up --build   # with demo data
+```
+
+This builds the API image from the [`Dockerfile`](../Dockerfile) and runs it next to Postgres, in separate containers. The `app` service is behind a Compose profile, so `./gradlew bootRun` and a plain `docker compose up` still start only Postgres. Run one or the other: both use port 8080.
+
+The Dockerfile has two stages:
+- **Build:** Corretto 25 builds the jar with the Gradle wrapper. The Gradle download, `buildSrc` and dependencies are cached in their own layer, so a code change only recompiles. Tests aren't run here; CI runs them.
+- **Runtime:** headless Corretto 25 with the jar split into layers (dependencies, Spring Boot loader, application), so a code change only replaces the small application layer. It runs as an unprivileged user, and the heap is sized from the container's memory limit.
+
+The image stays on your machine. CI builds it and checks it starts healthy on every PR, but doesn't push it anywhere.
+
+If `docker compose` isn't found, you probably have the standalone `docker-compose` (for example from Homebrew): use that command instead.
+
 ### Demo data
 
 The `fixtures` profile loads seven sensors around Galway with readings every 15 minutes for the past 60 days, about 121,000 rows in two seconds. The weather is generated from a fixed seed, so every run gives the same data. It loads only when the database has no sensors, so restarts don't duplicate it. Settings, under `fixtures.*`: `history-days` (60), `interval` (15m), `seed` (42).
