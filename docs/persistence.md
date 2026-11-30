@@ -26,7 +26,7 @@
 | [`JdbcMetricStatisticsRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/JdbcMetricStatisticsRepository.java), [`metric-statistics.sql`](../persistence/src/main/resources/sql/metric-statistics.sql) | Computes every statistic in one pass, with the SQL kept in its own file. |
 | [`app/.../application.properties`](../app/src/main/resources/application.properties) | `ddl-auto=validate`, `open-in-view=false` and UTC timestamps. The persistence module's tests use the same settings. |
 
-Connection settings aren't in any properties file: locally, Spring Boot's Docker Compose support supplies them, and in tests, Testcontainers does (see [local development and testing](local-development-and-testing.md)).
+Connection settings aren't in any properties file: locally, Spring Boot's Docker Compose support supplies them, and in tests, Testcontainers does (see [local development](local-development.md)).
 
 Conventions:
 - **Flyway owns the schema.** Hibernate only validates that the entities match it (`ddl-auto=validate`), so a mismatch fails at startup.
