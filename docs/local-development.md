@@ -10,9 +10,15 @@
 ```sh
 ./gradlew bootRun                                             # empty database
 ./gradlew bootRun --args='--spring.profiles.active=fixtures'  # with demo data
+./gradlew bootTestRun                                         # against a Testcontainers Postgres instead of Compose
 ```
 
-Spring Boot's Docker Compose support starts Postgres from [`compose.yaml`](../compose.yaml) and connects to it, then Flyway applies the migrations. To run Postgres on its own: `docker compose up -d`.
+Spring Boot's Docker Compose support starts Postgres from [`compose.yaml`](../compose.yaml) and connects to it, then Flyway applies the migrations. There are no connection settings to configure. To run Postgres on its own: `docker compose up -d`.
+
+How it's wired in:
+- **[`compose.yaml`](../compose.yaml)** runs Postgres 18 (Alpine) on port 5432, with a health check so the app waits until it's ready.
+- **[`app/build.gradle.kts`](../app/build.gradle.kts)** adds `spring-boot-docker-compose` as `developmentOnly`, so `bootRun` uses it but the built jar and the tests don't. `bootRun` runs from the repository root, where `compose.yaml` lives.
+- **[`TestCopperfjordApplication`](../app/src/test/java/com/niallmccarra/copperfjord/TestCopperfjordApplication.java)** is the entry point for `bootTestRun`.
 
 ### Demo data
 
@@ -23,14 +29,30 @@ To start again from empty: `docker compose down -v`.
 ## Building and testing
 
 ```sh
-./gradlew build          # format check, Error Prone, all tests
-./gradlew spotlessApply  # fix formatting
-./gradlew :core:test     # one module's tests
+./gradlew build                                  # format check, Error Prone, all tests
+./gradlew spotlessApply                          # fix formatting
+./gradlew :core:test                             # one module's tests
+./gradlew :core:test --tests '*IngestReadings*'  # matching tests in one module
 ```
 
-- `core` tests are plain unit tests with in-memory fakes, and run in seconds.
-- `persistence` and `app` tests run against a real Postgres 18 in Testcontainers.
-- `web` tests drive the controllers through MockMvc, with the use cases mocked.
+Test reports are in `<module>/build/reports/tests/test/index.html`.
+
+Tests use **JUnit 5** and **AssertJ**, added to every module by the [`copperfjord.java-conventions`](../buildSrc/src/main/kotlin/copperfjord.java-conventions.gradle.kts) plugin with versions from Spring Boot's BOM. Each layer is tested at the cheapest level that proves it:
+
+| Module | Tests | Uses |
+|---|---|---|
+| `core` | Domain records and use cases | Plain unit tests, in-memory fake repositories, a fixed `Clock` |
+| `web` | Controllers: HTTP in and out | Standalone MockMvc, use cases mocked with Mockito |
+| `persistence` | Migrations, the repositories and the SQL | `@SpringBootTest` with Testcontainers Postgres |
+| `app` | End to end, from HTTP to the database | `@SpringBootTest` with Testcontainers, each test rolled back with `@Transactional` |
+
+`core` and `web` tests don't start Docker or Spring, so they run in seconds. Tests that need the database go in `persistence` or `app`.
+
+### Testcontainers
+
+**Testcontainers** starts a throwaway Postgres in Docker for the tests. Tests run against the real database, the same Postgres 18 image as `compose.yaml`, because an in-memory database would hide differences in SQL dialect.
+
+[`TestcontainersConfiguration`](../persistence/src/testFixtures/java/com/niallmccarra/copperfjord/persistence/TestcontainersConfiguration.java) defines the container, with `@ServiceConnection` so Spring Boot connects to it without properties. It waits for both the database's ready message and the mapped port, because Colima and Rancher Desktop forward ports a moment late. It's in `persistence`'s test fixtures, so `app`'s tests use the same container. Change its image together with `compose.yaml`.
 
 ### Testcontainers with Colima
 
@@ -42,4 +64,12 @@ export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 
 ## Code style
 
-Formatting is google-java-format, applied by Spotless, and `./gradlew build` fails on unformatted code. Error Prone runs during compilation and fails the build on its error-level checks.
+Formatting is google-java-format, applied by Spotless, and `./gradlew build` fails on unformatted code. Error Prone runs during compilation and fails the build on its error-level checks. See [code quality](code-quality.md).
+
+## Links
+
+- [Spring Boot Docker Compose support](https://docs.spring.io/spring-boot/reference/features/dev-services.html#features.dev-services.docker-compose)
+- [Spring Boot Testcontainers support](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
+- [Testcontainers for Java](https://java.testcontainers.org/)
+- [JUnit 5 user guide](https://junit.org/junit5/docs/current/user-guide/)
+- [AssertJ](https://assertj.github.io/doc/)
