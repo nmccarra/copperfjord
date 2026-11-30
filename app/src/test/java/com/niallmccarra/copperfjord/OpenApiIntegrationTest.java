@@ -78,7 +78,7 @@ class OpenApiIntegrationTest {
             jsonPath("$.tags[*].name").value(containsInAnyOrder("Sensors", "Readings", "Metrics")));
   }
 
-  /** The allowed values are written out in the annotations, so check they match the domain. */
+  /** The allowed values come from the domain enums: check every value reaches the spec. */
   @Test
   void specListsTheDomainsMetricsAndStatistics() throws Exception {
     var metrics = Arrays.stream(MetricType.values()).map(MetricType::apiName).toArray();
