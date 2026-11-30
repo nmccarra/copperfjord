@@ -27,6 +27,18 @@ Conventions:
 - **A new push to a PR cancels its older run.** Runs on `main` always finish.
 - **A 15-minute timeout** stops a stuck run, for example a container that never starts.
 
+### Branch protection
+
+A repository ruleset, **Protect main** (Settings → Rules → Rulesets), applies to `main`, with no bypass for anyone:
+
+- **Changes go through a PR.** No approval is required, because GitHub doesn't let you approve your own PR.
+- **The "Build and test" check must pass.** The branch doesn't have to be up to date with `main` first, so stacked PRs don't need an extra update after each merge.
+- **CodeQL must not find** a high or critical security alert, or any error-level alert.
+- **Squash merge only**, so each PR lands as one commit on `main`.
+- **No force pushes, and `main` can't be deleted.**
+
+Merged branches are deleted automatically (a repository setting).
+
 ## Useful commands and links
 
 ```sh
