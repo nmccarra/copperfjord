@@ -28,6 +28,30 @@
 
 Connection settings aren't in any properties file: locally, Spring Boot's Docker Compose support supplies them, and in tests, Testcontainers does (see [local development](local-development.md)).
 
+## Caching statistics
+
+Statistics queries are cached in process with **Caffeine**. Two decorators in `persistence` wrap the JDBC repositories, so neither the use case nor the SQL knows about the cache:
+
+| Class | Does |
+|---|---|
+| [`CachingMetricStatisticsRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/CachingMetricStatisticsRepository.java) | Answers from the cache, or runs the SQL and caches the result. |
+| [`EvictingReadingRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/EvictingReadingRepository.java) | Stores readings, then evicts the cached results they change. |
+| [`MetricStatisticsCache`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/MetricStatisticsCache.java) | The cache itself, and the rules below. |
+
+Both are `@Primary`, so the use cases and the fixture loader get them. The JDBC classes are still beans, which their own tests use directly.
+
+The rules:
+- **The key is the query.** `MetricQuery` holds its sensors and metrics as sets, so the same query written in another order hits the same entry.
+- **Only ranges that ended more than the lateness window ago are cached** (1 hour by default). Results for recent ranges still change as readings arrive, so the default "last 24 hours" query is never cached.
+- **A late reading evicts** every cached entry for its sensor, or for all sensors, whose range covers its time. Eviction waits for the transaction to commit, so a query running meanwhile can't cache the old result again. Readings are summarised per sensor first, so bulk inserts (the fixtures) cost one pass over the cache, though they may evict a little more than strictly needed.
+- **Entries expire after 1 hour** as a safety net, and at most 10,000 are kept.
+
+Settings, under `copperfjord.cache.metric-statistics.*`: `lateness` (1h), `ttl` (1h), `maximum-size` (10000).
+
+Caffeine is used directly rather than through Spring's cache abstraction, because eviction picks entries by sensor and time and Spring's `Cache` can only evict by exact key.
+
+**Next step for more than one instance:** each instance has its own cache, and an instance evicts only on readings it stores itself. A late reading stored by one instance leaves the others stale until the TTL. Redis would give one shared cache, at the cost of running it.
+
 Conventions:
 - **Flyway owns the schema.** Hibernate only validates that the entities match it (`ddl-auto=validate`), so a mismatch fails at startup.
 - **Never edit a migration that has been merged.** Add a new `V<n+1>__...sql` instead. Flyway checksums applied migrations and refuses to start if one changes.

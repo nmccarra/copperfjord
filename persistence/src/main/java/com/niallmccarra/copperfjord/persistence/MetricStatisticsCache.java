@@ -1,0 +1,124 @@
+package com.niallmccarra.copperfjord.persistence;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.niallmccarra.copperfjord.model.DateRange;
+import com.niallmccarra.copperfjord.model.MetricQuery;
+import com.niallmccarra.copperfjord.model.MetricReading;
+import com.niallmccarra.copperfjord.model.MetricStatistic;
+import com.niallmccarra.copperfjord.model.SensorId;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+/**
+ * Caches metric statistics in process with Caffeine, keyed on the {@link MetricQuery}. The query
+ * holds its sensors and metrics as sets, so the same query written in a different order is the same
+ * key.
+ *
+ * <p>Only ranges that ended more than the lateness window ago are cached: results for recent ranges
+ * still change as readings arrive. A reading that arrives later than that evicts the entries it
+ * affects. Caffeine is used directly, rather than through Spring's cache abstraction, because
+ * eviction picks entries by sensor and time, and Spring's {@code Cache} can only evict by exact
+ * key.
+ */
+@Component
+@EnableConfigurationProperties(MetricStatisticsCacheProperties.class)
+class MetricStatisticsCache {
+
+  private final Cache<MetricQuery, List<MetricStatistic>> cache;
+  private final MetricStatisticsCacheProperties properties;
+  private final Clock clock;
+
+  MetricStatisticsCache(MetricStatisticsCacheProperties properties, Clock clock) {
+    this.cache =
+        Caffeine.newBuilder()
+            .maximumSize(properties.maximumSize())
+            .expireAfterWrite(properties.ttl())
+            .build();
+    this.properties = properties;
+    this.clock = clock;
+  }
+
+  /** The cached result for the query, or {@code compute}'s result, cached if the range allows. */
+  List<MetricStatistic> get(
+      MetricQuery query, Function<MetricQuery, List<MetricStatistic>> compute) {
+    return isCacheable(query) ? cache.get(query, compute) : compute.apply(query);
+  }
+
+  private boolean isCacheable(MetricQuery query) {
+    return query.range().to().isBefore(clock.instant().minus(properties.lateness()));
+  }
+
+  /**
+   * Evicts the entries the stored readings could change. In a transaction, waits until it commits,
+   * so a query running meanwhile can't cache the old result again after the eviction.
+   */
+  void evictAfterCommit(Collection<MetricReading> readings) {
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              evict(readings);
+            }
+          });
+    } else {
+      evict(readings);
+    }
+  }
+
+  /**
+   * Evicts the entries covering one of the readings' sensors (or every sensor) at one of their
+   * times. Readings are summarised per sensor first, so a bulk insert costs one pass over the
+   * cache.
+   */
+  void evict(Collection<MetricReading> readings) {
+    if (readings.isEmpty() || cache.estimatedSize() == 0) {
+      return;
+    }
+    Map<SensorId, Span> spans =
+        readings.stream()
+            .collect(
+                Collectors.toMap(
+                    MetricReading::sensorId,
+                    reading -> new Span(reading.recordedAt(), reading.recordedAt()),
+                    Span::merge));
+    cache
+        .asMap()
+        .keySet()
+        .removeIf(query ->
+            spans.entrySet().stream()
+                .anyMatch(sensor ->
+                    (query.allSensors() || query.sensorIds().contains(sensor.getKey()))
+                        && sensor.getValue().overlaps(query.range())));
+  }
+
+  /** Empties the cache. For tests that share a Spring context. */
+  void clear() {
+    cache.invalidateAll();
+  }
+
+  /** The earliest and latest time of one sensor's readings. */
+  private record Span(Instant earliest, Instant latest) {
+
+    Span merge(Span other) {
+      return new Span(
+          earliest.isBefore(other.earliest) ? earliest : other.earliest,
+          latest.isAfter(other.latest) ? latest : other.latest);
+    }
+
+    /** Whether a reading in this span could fall in the range: from inclusive, to exclusive. */
+    boolean overlaps(DateRange range) {
+      return earliest.isBefore(range.to()) && !latest.isBefore(range.from());
+    }
+  }
+}
