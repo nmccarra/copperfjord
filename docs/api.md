@@ -2,6 +2,14 @@
 
 All paths are under `/api/v1`. Requests and responses are JSON.
 
+## OpenAPI and Swagger UI
+
+With the app running:
+- **Swagger UI**, to browse and try the endpoints: [localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html).
+- **The OpenAPI 3.1 spec**, as JSON: `/v3/api-docs`, or `/v3/api-docs.yaml` for YAML.
+
+[springdoc-openapi](https://springdoc.org/) generates both from the controllers at runtime, so the spec can't drift from the code. `OpenApiConfiguration` in `web` adds the title, description and licence. `OpenApiIntegrationTest` in `app` checks that the spec lists every endpoint.
+
 ## Sensors
 
 Register a sensor:
