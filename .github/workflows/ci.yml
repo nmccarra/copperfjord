@@ -18,6 +18,9 @@ jobs:
     name: Build and test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # the coverage comment
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -35,10 +38,23 @@ jobs:
       - name: Build and test
         run: ./gradlew build
 
+      # Posts coverage on the PR, updating the same comment on each push. It reports instruction
+      # coverage (the released action has no line option); Gradle enforces the line minimum.
+      - name: Comment coverage on the PR
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: madrapps/jacoco-report@v1.8.0
+        with:
+          paths: ${{ github.workspace }}/**/build/reports/jacoco/test/jacocoTestReport.xml
+          token: ${{ secrets.GITHUB_TOKEN }}
+          title: Code coverage
+          update-comment: true
+          min-coverage-overall: 70
+          min-coverage-changed-files: 70
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-reports
-          path: build/reports/tests/
+          path: '**/build/reports/tests/'
           retention-days: 7

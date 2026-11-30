@@ -17,12 +17,13 @@ One workflow, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), runs on
 1. **`actions/checkout`** checks out the code.
 2. **`actions/setup-java`** installs Corretto 25, the same JDK as the Gradle toolchain.
 3. **`gradle/actions/setup-gradle`** caches dependencies and build outputs between runs, and validates the Gradle wrapper's checksum, so a tampered wrapper jar fails the run.
-4. **`./gradlew build`** runs the same command as locally: format check, Error Prone, and every module's tests. The Testcontainers tests use the runner's Docker.
-5. **`actions/upload-artifact`** keeps the test reports for 7 days when the build fails.
+4. **`./gradlew build`** runs the same command as locally: format check, Error Prone, every module's tests and the coverage minimum. The Testcontainers tests use the runner's Docker.
+5. **`madrapps/jacoco-report`**, on PRs only, posts coverage for the project and the changed files as a comment, and updates the same comment on later pushes. It shows JaCoCo's instruction coverage, because the released action can't report lines, so its numbers differ slightly from the line minimum. It only reports. Gradle enforces the minimum.
+6. **`actions/upload-artifact`** keeps every module's test reports for 7 days when the build fails.
 
 Conventions:
 - **CI runs exactly `./gradlew build`.** Checks are added to the Gradle build, not as workflow steps, so a local build catches the same failures.
-- **The token has read-only access** (`permissions: contents: read`).
+- **The token can only read the code**, and write PR comments for the coverage report (`contents: read`, `pull-requests: write`).
 - **A new push to a PR cancels its older run.** Runs on `main` always finish.
 - **A 15-minute timeout** stops a stuck run, for example a container that never starts.
 

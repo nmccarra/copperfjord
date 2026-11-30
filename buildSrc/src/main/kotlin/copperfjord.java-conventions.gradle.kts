@@ -1,10 +1,11 @@
-// Build conventions shared by every module: Java 25 (Corretto), formatting, Error Prone and JUnit.
+// Build conventions shared by every module: Java 25 (Corretto), formatting, Error Prone, JUnit and JaCoCo coverage.
 import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
 	java
 	id("com.diffplug.spotless")
 	id("net.ltgt.errorprone")
+	jacoco
 }
 
 val libs = the<VersionCatalogsExtension>().named("libs")
@@ -54,4 +55,39 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<Test>().configureEach {
 	useJUnitPlatform()
+}
+
+// Coverage: each module's own tests must cover at least 70% of its lines. `check` (part of
+// `build`) fails below that. Raise the minimum once the code settles.
+// Configuration classes are excluded: they're wiring, exercised by every Spring test.
+val coverageExclusions = listOf("**/config/**", "**/*Application.class")
+
+tasks.jacocoTestReport {
+	dependsOn(tasks.test)
+	reports {
+		xml.required = true // read by the CI coverage comment
+		html.required = true
+	}
+	classDirectories.setFrom(classDirectories.files.map { fileTree(it) { exclude(coverageExclusions) } })
+}
+
+tasks.jacocoTestCoverageVerification {
+	dependsOn(tasks.test)
+	classDirectories.setFrom(classDirectories.files.map { fileTree(it) { exclude(coverageExclusions) } })
+	violationRules {
+		rule {
+			limit {
+				counter = "LINE"
+				minimum = "0.70".toBigDecimal()
+			}
+		}
+	}
+}
+
+tasks.test {
+	finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.check {
+	dependsOn(tasks.jacocoTestCoverageVerification)
 }
