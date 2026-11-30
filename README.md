@@ -36,7 +36,7 @@ SPRING_PROFILES_ACTIVE=fixtures docker compose --profile app up --build
 | `POST` | `/api/v1/sensors/{id}/readings` | Submit readings for one moment |
 | `GET` | `/api/v1/metrics/query` | Query a statistic per sensor and metric |
 
-Errors use RFC 9457 problem details. Request and response examples are in the [API guide](docs/api.md).
+Errors use RFC 9457 problem details. Request and response examples are in the [API guide](docs/api.md). With the app running, Swagger UI is at [localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) and the OpenAPI spec at `/v3/api-docs`.
 
 ## Design
 
@@ -50,6 +50,7 @@ Errors use RFC 9457 problem details. Request and response examples are in the [A
 |---|---|
 | Language and build | Java 25 (Corretto), Gradle with the Kotlin DSL |
 | Framework | Spring Boot 4: Web MVC, Validation, Actuator |
+| API docs | [springdoc-openapi, Swagger UI](docs/api.md#openapi-and-swagger-ui) |
 | Code quality | [Spotless with google-java-format, Error Prone, JaCoCo](docs/code-quality.md) |
 | CI | [GitHub Actions](docs/ci.md) |
 | Containers | [Docker: a multi-stage Dockerfile, Compose](docs/local-development.md#running-in-docker) |
@@ -72,4 +73,4 @@ Where the brief was open:
 
 ## Not done yet
 
-No authentication, caching, pagination or OpenAPI docs, and no deployment. These are tracked as issues on the [project board](https://github.com/users/nmccarra/projects/6).
+No authentication, caching or pagination, and no deployment. These are tracked as issues on the [project board](https://github.com/users/nmccarra/projects/6).
