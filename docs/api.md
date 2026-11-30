@@ -8,7 +8,15 @@ With the app running:
 - **Swagger UI**, to browse and try the endpoints: [localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html).
 - **The OpenAPI 3.1 spec**, as JSON: `/v3/api-docs`, or `/v3/api-docs.yaml` for YAML.
 
-[springdoc-openapi](https://springdoc.org/) generates both from the controllers at runtime, so the spec can't drift from the code. `OpenApiConfiguration` in `web` adds the title, description and licence. `OpenApiIntegrationTest` in `app` checks that the spec lists every endpoint.
+[springdoc-openapi](https://springdoc.org/) generates both from the controllers at runtime, so the paths, parameters and schemas can't drift from the code. The controllers have no OpenAPI annotations. Everything else is added in one place, `OpenApiConfiguration` (`web`):
+- the title, description, licence and a relative server URL;
+- tags and summaries for each endpoint, 201 for creates, and the problem-detail error responses;
+- the allowed metric and statistic names, taken from the domain enums;
+- the `ProblemDetail` schema, with extra fields such as `sensorId` at the top level, as they're actually sent.
+
+A new endpoint appears in the spec automatically. Add its tag and error responses in `OpenApiConfiguration`.
+
+`OpenApiIntegrationTest` (`app`) checks that the spec lists every endpoint with its status codes, and that the allowed metric and statistic names match the domain's enums.
 
 ## Sensors
 

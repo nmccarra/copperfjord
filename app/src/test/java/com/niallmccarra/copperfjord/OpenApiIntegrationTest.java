@@ -7,7 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.niallmccarra.copperfjord.model.MetricType;
+import com.niallmccarra.copperfjord.model.Statistic;
 import com.niallmccarra.copperfjord.persistence.TestcontainersConfiguration;
+import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,6 +55,43 @@ class OpenApiIntegrationTest {
         .andExpect(
             jsonPath("$.paths['/api/v1/metrics/query'].get.parameters[*].name")
                 .value(containsInAnyOrder("sensorIds", "metrics", "statistic", "from", "to")));
+  }
+
+  @Test
+  void specDocumentsStatusCodesAndProblemResponses() throws Exception {
+    mvc.perform(get("/v3/api-docs"))
+        .andExpect(jsonPath("$.paths['/api/v1/sensors'].post.responses['201']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/sensors'].post.responses['200']").doesNotExist())
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/sensors'].post.responses['409'].content['application/problem+json']")
+                .exists())
+        .andExpect(jsonPath("$.paths['/api/v1/sensors/{id}'].get.responses['404']").exists())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/sensors/{sensorId}/readings'].post.responses['404']")
+                .exists())
+        .andExpect(jsonPath("$.paths['/api/v1/metrics/query'].get.responses['400']").exists())
+        .andExpect(jsonPath("$.components.schemas.ProblemDetail.properties.detail").exists())
+        .andExpect(
+            jsonPath("$.components.schemas.ProblemDetail.properties.properties").doesNotExist())
+        .andExpect(
+            jsonPath("$.tags[*].name").value(containsInAnyOrder("Sensors", "Readings", "Metrics")));
+  }
+
+  /** The allowed values come from the domain enums: check every value reaches the spec. */
+  @Test
+  void specListsTheDomainsMetricsAndStatistics() throws Exception {
+    var metrics = Arrays.stream(MetricType.values()).map(MetricType::apiName).toArray();
+    var statistics = Arrays.stream(Statistic.values()).map(Statistic::apiName).toArray();
+    mvc.perform(get("/v3/api-docs"))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/metrics/query'].get.parameters[?(@.name == 'metrics')].schema.items.enum[*]")
+                .value(containsInAnyOrder(metrics)))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/metrics/query'].get.parameters[?(@.name == 'statistic')].schema.enum[*]")
+                .value(containsInAnyOrder(statistics)));
   }
 
   @Test
