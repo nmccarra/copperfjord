@@ -51,6 +51,20 @@ jobs:
           min-coverage-overall: 70
           min-coverage-changed-files: 70
 
+      # Builds the image from the Dockerfile and starts it with Postgres through Compose, then
+      # checks the app comes up healthy. The image isn't pushed anywhere.
+      - name: Build and start the Docker image
+        run: docker compose --profile app up --detach --build --wait
+
+      - name: Check the container is healthy
+        run: |
+          for attempt in $(seq 1 30); do
+            curl --fail --silent localhost:8080/actuator/health && exit 0
+            sleep 2
+          done
+          docker compose --profile app logs app
+          exit 1
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7

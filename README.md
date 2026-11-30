@@ -19,6 +19,12 @@ curl -s localhost:8080/api/v1/sensors
 curl -s 'localhost:8080/api/v1/metrics/query?metrics=temperature,humidity&statistic=avg'
 ```
 
+With only Docker installed, build and run the API and Postgres in containers instead:
+
+```sh
+SPRING_PROFILES_ACTIVE=fixtures docker compose --profile app up --build
+```
+
 `./gradlew build` runs the formatter, static analysis and all tests. See [local development](docs/local-development.md) for more, including a Testcontainers setting needed with Colima.
 
 ## API
@@ -46,6 +52,7 @@ Errors use RFC 9457 problem details. Request and response examples are in the [A
 | Framework | Spring Boot 4: Web MVC, Validation, Actuator |
 | Code quality | [Spotless with google-java-format, Error Prone, JaCoCo](docs/code-quality.md) |
 | CI | [GitHub Actions](docs/ci.md) |
+| Containers | [Docker: a multi-stage Dockerfile, Compose](docs/local-development.md#running-in-docker) |
 | Security | [CodeQL, Dependabot, secret scanning with push protection](docs/security.md) |
 | Persistence | [PostgreSQL 18, Flyway, Spring Data JPA, JDBC](docs/persistence.md) |
 | Local development and testing | [Docker Compose, Testcontainers, JUnit 5, AssertJ](docs/local-development.md) |
@@ -65,4 +72,4 @@ Where the brief was open:
 
 ## Not done yet
 
-No authentication, caching, pagination or OpenAPI docs, and no Docker image or deployment. These are tracked as issues on the [project board](https://github.com/users/nmccarra/projects/6).
+No authentication, caching, pagination or OpenAPI docs, and no deployment. These are tracked as issues on the [project board](https://github.com/users/nmccarra/projects/6).
