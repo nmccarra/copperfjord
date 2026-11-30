@@ -1,0 +1,43 @@
+# Code quality: Spotless and Error Prone
+
+## What it is
+
+- **Spotless** is a Gradle plugin that checks and applies formatting. Here it runs **google-java-format** on all Java source.
+- **Error Prone** is a compiler plugin from Google that catches common bug patterns, such as a misused `equals`, an ignored return value or a wrong format string, while `javac` runs.
+
+## Why it was chosen
+
+- **Formatting needs no thought or review.** The formatter decides, so diffs show only real changes.
+- **google-java-format** has no options to argue about and is widely used.
+- **Error Prone finds real bugs with few false positives**, and because it runs inside the compiler, it adds little build time and can't be skipped.
+
+## How it's wired in
+
+Both are set up once in the [`copperfjord.java-conventions`](../../buildSrc/src/main/kotlin/copperfjord.java-conventions.gradle.kts) convention plugin, so every module gets them. Their versions are in [`gradle/libs.versions.toml`](../../gradle/libs.versions.toml).
+
+- **Spotless** formats `src/**/*.java` with google-java-format, removes unused imports and keeps type annotations next to the type they annotate. `spotlessCheck` is part of `./gradlew build`, so unformatted code fails the build locally and in CI.
+- **Error Prone** is added to the `errorprone` configuration and enabled on every `JavaCompile` task. ERROR-level checks fail the compile and WARNING-level checks are printed. Generated code is skipped.
+
+Conventions:
+- Run `./gradlew spotlessApply` before committing, or set the IDE to google-java-format.
+- Don't suppress an Error Prone check without a comment explaining why.
+
+## Alternatives not chosen
+
+- **Checkstyle:** enforces style rules but doesn't fix them, so it's noisier than a formatter.
+- **SpotBugs or PMD:** overlap with Error Prone and report more false positives.
+- **SonarQube Cloud:** a hosted dashboard that mostly duplicates these checks.
+- **Palantir Java Format:** a google-java-format fork with longer lines. Either would do. Google's is the more common default.
+
+## Useful commands and links
+
+```sh
+./gradlew spotlessApply   # fix formatting
+./gradlew spotlessCheck   # check formatting only
+./gradlew compileJava     # compile with Error Prone
+```
+
+- [Spotless Gradle plugin](https://github.com/diffplug/spotless/tree/main/plugin-gradle)
+- [google-java-format](https://github.com/google/google-java-format), including IDE plugins
+- [Error Prone bug patterns](https://errorprone.info/bugpatterns)
+- [gradle-errorprone-plugin](https://github.com/tbroyer/gradle-errorprone-plugin)

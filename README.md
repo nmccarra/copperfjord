@@ -38,6 +38,17 @@ Errors use RFC 9457 problem details. Request and response examples are in the [A
 - **PostgreSQL**, with the schema managed by Flyway. Aggregates are computed in SQL in one pass, so a 31-day query never loads raw readings into memory.
 - **Validation in the domain.** Records check their own rules, so each rule lives in one place and the web layer checks only the request shape.
 
+## Technology stack
+
+| Area | Technology |
+|---|---|
+| Language and build | [Java 25 (Corretto), Gradle with the Kotlin DSL](docs/stack/java-and-gradle.md) |
+| Framework | [Spring Boot 4: Web MVC, Validation, Actuator](docs/stack/spring-boot.md) |
+| Code quality | [Spotless with google-java-format, Error Prone](docs/stack/code-quality.md) |
+| CI | [GitHub Actions](docs/stack/ci.md) |
+
+Each page covers why the technology was chosen, how it's wired in, and the alternatives. See the [stack index](docs/stack/README.md).
+
 ## Assumptions
 
 Where the brief was open:
