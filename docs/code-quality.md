@@ -19,7 +19,7 @@ All three are set up once in the [`copperfjord.java-conventions`](../buildSrc/sr
 
 - **Spotless** formats `src/**/*.java` with google-java-format, removes unused imports and keeps type annotations next to the type they annotate. `spotlessCheck` is part of `./gradlew build`, so unformatted code fails the build locally and in CI.
 - **Error Prone** is added to the `errorprone` configuration and enabled on every `JavaCompile` task. ERROR-level checks fail the compile and WARNING-level checks are printed. Generated code is skipped.
-- **JaCoCo** records coverage during each module's tests and writes HTML and XML reports after them. `jacocoTestCoverageVerification`, part of `check` and so of `build`, fails if a module's own tests cover less than 70% of its lines. Configuration classes (`**/config/**`) and the `*Application` main classes are excluded, because they're wiring that every Spring test runs. On PRs, CI posts each module's coverage as a comment (see [CI](ci.md)).
+- **JaCoCo** records coverage during each module's tests and writes HTML and XML reports after them. `jacocoTestCoverageVerification`, part of `check` and so of `build`, fails if a module's own tests cover less than 70% of its lines. Configuration classes (`**/config/**`) and the `*Application` main classes are excluded, because they're wiring that every Spring test runs. On PRs, CI posts the coverage as a comment (see [CI](ci.md)).
 
 Conventions:
 - Run `./gradlew spotlessApply` before committing, or set the IDE to google-java-format.

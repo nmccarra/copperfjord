@@ -18,7 +18,7 @@ One workflow, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), runs on
 2. **`actions/setup-java`** installs Corretto 25, the same JDK as the Gradle toolchain.
 3. **`gradle/actions/setup-gradle`** caches dependencies and build outputs between runs, and validates the Gradle wrapper's checksum, so a tampered wrapper jar fails the run.
 4. **`./gradlew build`** runs the same command as locally: format check, Error Prone, every module's tests and the coverage minimum. The Testcontainers tests use the runner's Docker.
-5. **`madrapps/jacoco-report`**, on PRs only, posts each module's line coverage as a comment, and updates the same comment on later pushes. It only reports. Gradle enforces the minimum.
+5. **`madrapps/jacoco-report`**, on PRs only, posts coverage for the project and the changed files as a comment, and updates the same comment on later pushes. It shows JaCoCo's instruction coverage, because the released action can't report lines, so its numbers differ slightly from the line minimum. It only reports. Gradle enforces the minimum.
 6. **`actions/upload-artifact`** keeps every module's test reports for 7 days when the build fails.
 
 Conventions:

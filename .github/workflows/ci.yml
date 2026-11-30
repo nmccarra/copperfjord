@@ -38,19 +38,18 @@ jobs:
       - name: Build and test
         run: ./gradlew build
 
-      # Posts each module's line coverage on the PR, updating the same comment on each push.
-      # Gradle enforces the minimum; this only reports it.
+      # Posts coverage on the PR, updating the same comment on each push. It reports instruction
+      # coverage (the released action has no line option); Gradle enforces the line minimum.
       - name: Comment coverage on the PR
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         uses: madrapps/jacoco-report@v1.8.0
         with:
           paths: ${{ github.workspace }}/**/build/reports/jacoco/test/jacocoTestReport.xml
+          token: ${{ secrets.GITHUB_TOKEN }}
           title: Code coverage
           update-comment: true
-          coverage-counter-type: LINE
           min-coverage-overall: 70
-          min-coverage-changed-lines: 70
-          show-all-modules: true
+          min-coverage-changed-files: 70
 
       - name: Upload test reports
         if: failure()
