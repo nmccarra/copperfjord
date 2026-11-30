@@ -27,6 +27,12 @@ Conventions:
 - **A new push to a PR cancels its older run.** Runs on `main` always finish.
 - **A 15-minute timeout** stops a stuck run, for example a container that never starts.
 
+### Releases
+
+A second workflow, [`.github/workflows/release.yml`](../.github/workflows/release.yml), runs when a GitHub release is published. It starts the application on the release tag, saves the OpenAPI spec it serves, and attaches it to the release as `openapi.json`. The frontend can then generate its types from a fixed version of the API. It's the only workflow that can write to the repository (`contents: write`), so that it can upload the file.
+
+To publish a release: `gh release create v0.1.0 --generate-notes`.
+
 ### Branch protection
 
 A repository ruleset, **Protect main** (Settings → Rules → Rulesets), applies to `main`, with no bypass for anyone:
