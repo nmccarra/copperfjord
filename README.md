@@ -46,6 +46,7 @@ Errors use RFC 9457 problem details. Request and response examples are in the [A
 | Framework | Spring Boot 4: Web MVC, Validation, Actuator |
 | Code quality | [Spotless with google-java-format, Error Prone, JaCoCo](docs/code-quality.md) |
 | CI | [GitHub Actions](docs/ci.md) |
+| Security | [CodeQL, Dependabot, secret scanning with push protection](docs/security.md) |
 | Persistence | [PostgreSQL 18, Flyway, Spring Data JPA, JDBC](docs/persistence.md) |
 | Local development and testing | [Docker Compose, Testcontainers, JUnit 5, AssertJ](docs/local-development.md) |
 
