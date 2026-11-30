@@ -5,6 +5,7 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -31,5 +32,25 @@ class OpenApiConfiguration {
         // Relative, so the spec works wherever the API is served and the published file doesn't
         // name the machine it was generated on.
         .servers(List.of(new Server().url("/")));
+  }
+
+  /**
+   * Corrects the generated {@code ProblemDetail} schema. Spring's {@code properties} map is written
+   * as top-level fields, not as a nested {@code properties} object, so document it that way.
+   */
+  @Bean
+  OpenApiCustomizer problemDetailSchema() {
+    return openApi -> {
+      var schemas = openApi.getComponents().getSchemas();
+      var problem = schemas == null ? null : schemas.get("ProblemDetail");
+      if (problem == null) {
+        return;
+      }
+      problem.getProperties().remove("properties");
+      problem.setAdditionalProperties(true);
+      problem.setDescription(
+          "RFC 9457 problem details. Some errors add fields: `sensorId` on 404, `name` on 409, and"
+              + " `errors` (field and message) when request body fields are invalid.");
+    };
   }
 }
