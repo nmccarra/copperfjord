@@ -9,10 +9,10 @@
 
 ## Why it was chosen
 
-- **Postgres computes MIN, MAX, SUM and AVG in SQL**, so a 31-day query returns one row per sensor and metric instead of loading raw readings into memory. It stores `timestamptz` natively and has a clear path to partitioning or TimescaleDB as data grows.
+- **PostgreSQL**, and the readings table and statistics query on it: see ADRs [2](adr/0002-postgresql-over-dynamodb.md), [3](adr/0003-tall-table-for-readings.md) and [4](adr/0004-aggregate-in-sql.md).
 - **Flyway** keeps the schema in plain, versioned SQL files that are reviewed like code, and every environment gets the same schema in the same order.
 - **JPA for sensors:** simple entity CRUD, where Spring Data saves the boilerplate.
-- **JDBC for readings and statistics:** Hibernate can't batch inserts into a table with database-generated IDs, and the statistics query is clearer as SQL than as JPQL or the Criteria API.
+- **JDBC for readings and statistics:** Hibernate can't batch inserts into a table with database-generated IDs, and the statistics query is plain SQL.
 
 ## How it's wired in
 
@@ -23,7 +23,7 @@
 | [`V1__create_sensor_and_metric_reading.sql`](../persistence/src/main/resources/db/migration/V1__create_sensor_and_metric_reading.sql) | The `sensor` table, the tall `metric_reading` table (one row per metric value) and its `(sensor_id, metric_type, recorded_at)` index. |
 | [`V2__make_metric_readings_unique.sql`](../persistence/src/main/resources/db/migration/V2__make_metric_readings_unique.sql) | Removes duplicate readings and replaces that index with a unique constraint on the same columns, so one sensor, metric and moment has one row. |
 | [`SensorEntity`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/SensorEntity.java), [`JpaSensorRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/JpaSensorRepository.java) | The JPA entity, and the implementation of `core`'s `SensorRepository`, which maps between entities and domain records. |
-| [`JdbcReadingRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/JdbcReadingRepository.java) | Batch-inserts readings in chunks of 500, in one transaction. A reading already stored is skipped (`ON CONFLICT DO NOTHING`), so retries are safe and the first value wins. |
+| [`JdbcReadingRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/JdbcReadingRepository.java) | Batch-inserts readings in chunks of 500, in one transaction. A reading already stored is skipped (`ON CONFLICT DO NOTHING`, see [ADR 6](adr/0006-idempotent-ingestion-first-value-wins.md)). |
 | [`JdbcMetricStatisticsRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/JdbcMetricStatisticsRepository.java), [`metric-statistics.sql`](../persistence/src/main/resources/sql/metric-statistics.sql) | Computes every statistic in one pass, with the SQL kept in its own file. |
 | [`app/.../application.properties`](../app/src/main/resources/application.properties) | `ddl-auto=validate`, `open-in-view=false` and UTC timestamps. The persistence module's tests use the same settings. |
 
@@ -31,7 +31,7 @@ Connection settings aren't in any properties file: locally, Spring Boot's Docker
 
 ## Caching statistics
 
-Statistics queries are cached in process with **Caffeine**.
+Statistics queries are cached in process with **Caffeine**. Why, and the trade-offs: [ADR 5](adr/0005-cache-statistics-in-process.md).
 
 | Class | Does |
 |---|---|
@@ -41,11 +41,9 @@ Statistics queries are cached in process with **Caffeine**.
 
 The rules:
 - **The key is the query.** `MetricQuery` holds its sensors and metrics as sets, so the same query written in another order hits the same entry.
-- **Only ranges that ended more than the lateness window ago are cached** (1 hour by default). Results for recent ranges still change as readings arrive, so the default "last 24 hours" query is never cached.
-- **A late reading evicts** every cached entry for its sensor, or for all sensors, whose range covers its time. Eviction waits for the transaction to commit, so a query that starts afterwards sees the reading, and a query already running when it happens doesn't keep its result. Readings are summarised per sensor first, so bulk inserts (the fixtures) cost one pass over the cache, though they may evict a little more than strictly needed. On-time readings are ignored, since no cached range can contain them, so a query running meanwhile still keeps its result.
+- **Only ranges that ended more than the lateness window ago are cached** (1 hour by default).
+- **A late reading evicts** every cached entry for its sensor, or for all sensors, whose range covers its time. Eviction waits for the transaction to commit, so a query that starts afterwards sees the reading, and a query already running when it happens doesn't keep its result. Readings are summarised per sensor first, so bulk inserts (the fixtures) cost one pass over the cache. On-time readings are ignored.
 - **Entries expire after 1 hour** as a safety net, and at most 10,000 are kept.
-
-Caffeine is used directly rather than through Spring's cache abstraction, because eviction picks entries by sensor and time and Spring's `Cache` can only evict by exact key.
 
 Conventions:
 - **Flyway owns the schema.** Hibernate only validates that the entities match it (`ddl-auto=validate`), so a mismatch fails at startup.
@@ -56,8 +54,6 @@ Conventions:
 
 ## Alternatives not chosen
 
-- **DynamoDB:** no server-side aggregation, so statistics would have to be computed in application code or by a Streams and Lambda rollup pipeline.
-- **MySQL:** would work, but Postgres has better time-series options.
 - **H2 for tests:** its SQL dialect differs from Postgres, which hides bugs. Tests use a real Postgres instead.
 - **Liquibase:** XML or YAML changelogs add ceremony that plain SQL migrations don't need.
 - **Hibernate `ddl-auto=update`:** no versioned history of schema changes, and it can't express every change safely.

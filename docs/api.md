@@ -32,7 +32,7 @@ Outside `/api/v1`, on the same port. Spring Boot provides them through Actuator 
 
 Each returns `200` with `{"status":"UP"}`, or `503` when down. Details are hidden.
 
-Don't point the load balancer or the ECS health check at `/actuator/health`. It fails when the database is unreachable, and ECS replaces tasks whose health checks fail, so a database outage would restart every task at once. Restarting can't fix the database, and new tasks can't start until it's back. Liveness and readiness leave the database out, so the tasks stay up and reconnect when it returns.
+Don't point the load balancer or the ECS health check at `/actuator/health`: it fails when the database is unreachable. See [ADR 7](adr/0007-health-checks-exclude-the-database.md).
 
 ## Authentication
 

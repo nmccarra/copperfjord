@@ -30,7 +30,7 @@ The rules this gives you:
 - **`web` and `persistence` can't see each other.** A controller can't reach a repository implementation, only a use case.
 - **`app` can't call adapter classes directly.** They're on its runtime classpath only, found by component scanning.
 
-Planting a wrong-way import fails the build, so there's no need for ArchUnit or similar tests.
+Planting a wrong-way import fails the build. Why this structure: [ADR 1](adr/0001-hexagonal-architecture-with-gradle-modules.md).
 
 ## A request, end to end
 

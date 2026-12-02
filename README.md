@@ -47,10 +47,18 @@ The `POST` endpoints need an API key in the `X-API-Key` header; reads don't. Err
 
 ## Design
 
-- **Hexagonal architecture, enforced by Gradle modules.** `core` holds the domain and use cases, with no Spring. `web` and `persistence` depend only on `core`, and `app` wires them together. A wrong-way import doesn't compile. See [architecture](docs/architecture.md).
-- **PostgreSQL**, with the schema managed by Flyway. Aggregates are computed in SQL in one pass, so a 31-day query never loads raw readings into memory.
-- **Cached statistics.** Results for ranges that ended over an hour ago are cached in process, and a late reading evicts the entries it affects. See [caching](docs/persistence.md#caching-statistics).
-- **API key on writes.** Spring Security requires a key on every write; reads stay open. Keys come from the environment (Secrets Manager on ECS), and more than one can be set, for rotation. See [API keys](docs/security.md#api-keys-on-writes).
+The main decisions, and why they were made, are recorded as [Architecture Decision Records](docs/adr/README.md):
+
+1. [Hexagonal architecture, enforced by Gradle modules](docs/adr/0001-hexagonal-architecture-with-gradle-modules.md)
+2. [PostgreSQL over DynamoDB](docs/adr/0002-postgresql-over-dynamodb.md)
+3. [A tall table for readings](docs/adr/0003-tall-table-for-readings.md)
+4. [Compute statistics in SQL](docs/adr/0004-aggregate-in-sql.md)
+5. [Cache statistics in process, evicting on late readings](docs/adr/0005-cache-statistics-in-process.md)
+6. [Idempotent ingestion: the first value wins](docs/adr/0006-idempotent-ingestion-first-value-wins.md)
+7. [Health checks leave out the database](docs/adr/0007-health-checks-exclude-the-database.md)
+8. [A static API key on writes](docs/adr/0008-api-key-on-writes.md)
+
+Also:
 - **Validation in the domain.** Records check their own rules, so each rule lives in one place and the web layer checks only the request shape.
 
 ## Technology stack
