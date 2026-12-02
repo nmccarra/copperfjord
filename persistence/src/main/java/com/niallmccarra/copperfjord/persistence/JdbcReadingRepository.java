@@ -14,6 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
  * (ingestion and fixtures), and Hibernate can't batch inserts into a table with database-generated
  * IDs.
  *
+ * <p>A reading already stored for the same sensor, metric and time is skipped, so a sensor that
+ * retries can't create a duplicate. The first value stored wins. The database's unique constraint
+ * decides, so concurrent retries can't race.
+ *
  * <p>Large writes are sent in chunks of {@link #BATCH_SIZE} to bound memory and statement size.
  * Each chunk is a separate JDBC batch, so the method is {@code @Transactional} to keep the whole
  * write all-or-nothing.
@@ -24,7 +28,10 @@ class JdbcReadingRepository implements ReadingRepository {
   static final int BATCH_SIZE = 500;
 
   private static final String INSERT =
-      "INSERT INTO metric_reading (sensor_id, metric_type, value, recorded_at) VALUES (?, ?, ?, ?)";
+      """
+      INSERT INTO metric_reading (sensor_id, metric_type, value, recorded_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT (sensor_id, metric_type, recorded_at) DO NOTHING
+      """;
 
   private final JdbcTemplate jdbc;
 

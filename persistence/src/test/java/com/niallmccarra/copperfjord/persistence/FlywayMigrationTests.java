@@ -29,14 +29,42 @@ class FlywayMigrationTests {
   }
 
   @Test
-  void indexesReadingsBySensorMetricAndTime() {
-    String definition =
+  void appliesTheV2Migration() {
+    Boolean success =
         jdbc.queryForObject(
-            "SELECT indexdef FROM pg_indexes WHERE indexname = ?",
-            String.class,
-            "idx_metric_reading_sensor_metric_recorded");
+            "SELECT success FROM flyway_schema_history WHERE version = '2'", Boolean.class);
 
-    assertThat(definition).contains("(sensor_id, metric_type, recorded_at)");
+    assertThat(success).isTrue();
+  }
+
+  @Test
+  void indexesReadingsUniquelyBySensorMetricAndTime() {
+    var definitions =
+        jdbc.queryForList(
+            "SELECT indexdef FROM pg_indexes WHERE tablename = 'metric_reading'"
+                + " AND indexdef LIKE '%(sensor_id, metric_type, recorded_at)%'",
+            String.class);
+
+    // One index, not two: the unique one replaced V1's plain index on the same columns.
+    assertThat(definitions).singleElement().asString().contains("UNIQUE INDEX");
+  }
+
+  @Test
+  void rejectsADuplicateReadingWithoutOnConflict() {
+    Long sensorId =
+        jdbc.queryForObject(
+            "INSERT INTO sensor (name, latitude, longitude) VALUES ('Eyre Square', 53.274, -9.049)"
+                + " RETURNING id",
+            Long.class);
+    String insert =
+        """
+        INSERT INTO metric_reading (sensor_id, metric_type, value, recorded_at)
+        VALUES (?, 'TEMPERATURE', 9.4, '2026-11-28T12:00:00Z')
+        """;
+    jdbc.update(insert, sensorId);
+
+    assertThatThrownBy(() -> jdbc.update(insert, sensorId))
+        .isInstanceOf(DataIntegrityViolationException.class);
   }
 
   @Test
