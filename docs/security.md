@@ -8,7 +8,7 @@ How it's wired in, all in `web`'s `security` package:
 
 | Class | Does |
 |---|---|
-| [`SecurityConfiguration`](../web/src/main/java/com/niallmccarra/copperfjord/security/SecurityConfiguration.java) | Spring Security: a key is required on every `/api/v1` request except `GET`, so a new write endpoint is protected without changes here. Stateless: no sessions, CSRF tokens or login form. |
+| [`SecurityConfiguration`](../web/src/main/java/com/niallmccarra/copperfjord/security/SecurityConfiguration.java) | Spring Security: a key is required on every `/api/v1` request except `GET`, so a new write endpoint is protected without changes here. Stateless: no sessions or login form. The API is exempt from CSRF protection, since it uses a header, not cookies, but CSRF stays on for anything else. |
 | [`ApiKeyAuthenticationProvider`](../web/src/main/java/com/niallmccarra/copperfjord/security/ApiKeyAuthenticationProvider.java) | Checks the key against every configured key in constant time, so response timing reveals nothing about it. |
 | [`ProblemDetailAuthenticationEntryPoint`](../web/src/main/java/com/niallmccarra/copperfjord/security/ProblemDetailAuthenticationEntryPoint.java) | Answers a missing or wrong key with a `401` problem detail, like every other error. |
 | [`ApiKeyProperties`](../web/src/main/java/com/niallmccarra/copperfjord/security/ApiKeyProperties.java) | The keys, from `copperfjord.security.api-keys`. The app won't start without one, or with one under 16 characters, so a missing setting can't leave writes open. |

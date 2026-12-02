@@ -20,8 +20,9 @@ import tools.jackson.databind.json.JsonMapper;
  * except GET. Reads, health checks and the OpenAPI docs stay open.
  *
  * <p>Writes are protected by default: a new POST, PUT, PATCH or DELETE endpoint needs a key without
- * any change here. The API is stateless and uses no cookies, so there are no sessions, CSRF tokens
- * or login form. A wrong key gets a 401 on any path, not only on writes.
+ * any change here. The API is stateless and uses no cookies, so there are no sessions or login
+ * form, and it's exempt from CSRF protection. A wrong key gets a 401 on any path, not only on
+ * writes.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(ApiKeyProperties.class)
@@ -54,7 +55,10 @@ class SecurityConfiguration {
     apiKeyFilter.setSuccessHandler((request, response, authentication) -> {});
     apiKeyFilter.setFailureHandler(new AuthenticationEntryPointFailureHandler(unauthorized));
 
-    return http.csrf(AbstractHttpConfigurer::disable)
+    // The API authenticates with a header, not cookies, so a cross-site request can't carry the key
+    // and CSRF can't apply to it. CSRF stays on everywhere else, so anything cookie-based added
+    // later, such as a session login, is protected by default.
+    return http.csrf(csrf -> csrf.ignoringRequestMatchers("/api/v1/**"))
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
         .logout(AbstractHttpConfigurer::disable)
