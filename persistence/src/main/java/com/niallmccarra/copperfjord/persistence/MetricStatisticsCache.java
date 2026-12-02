@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -38,6 +39,9 @@ class MetricStatisticsCache {
   private final MetricStatisticsCacheProperties properties;
   private final Clock clock;
 
+  /** How many times {@link #evict} has run, whether or not it removed anything. */
+  private final AtomicLong evictionRuns = new AtomicLong();
+
   MetricStatisticsCache(MetricStatisticsCacheProperties properties, Clock clock) {
     this.cache =
         Caffeine.newBuilder()
@@ -48,10 +52,21 @@ class MetricStatisticsCache {
     this.clock = clock;
   }
 
-  /** The cached result for the query, or {@code compute}'s result, cached if the range allows. */
+  /**
+   * The cached result for the query, or {@code compute}'s result, cached if the range allows. If a
+   * cleanup ran meanwhile, the result may predate a reading it should include, so it isn't kept.
+   */
   List<MetricStatistic> get(
       MetricQuery query, Function<MetricQuery, List<MetricStatistic>> compute) {
-    return isCacheable(query) ? cache.get(query, compute) : compute.apply(query);
+    if (!isCacheable(query)) {
+      return compute.apply(query);
+    }
+    long before = evictionRuns.get();
+    List<MetricStatistic> result = cache.get(query, compute);
+    if (evictionRuns.get() != before) {
+      cache.invalidate(query);
+    }
+    return result;
   }
 
   private boolean isCacheable(MetricQuery query) {
@@ -60,7 +75,8 @@ class MetricStatisticsCache {
 
   /**
    * Evicts the entries the stored readings could change. In a transaction, waits until it commits,
-   * so a query running meanwhile can't cache the old result again after the eviction.
+   * so a query that starts after the eviction sees the readings. A query already running when it
+   * happens doesn't keep its result: see {@link #get}.
    */
   void evictAfterCommit(Collection<MetricReading> readings) {
     if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -82,7 +98,13 @@ class MetricStatisticsCache {
    * cache.
    */
   void evict(Collection<MetricReading> readings) {
-    if (readings.isEmpty() || cache.estimatedSize() == 0) {
+    if (readings.isEmpty()) {
+      return;
+    }
+    // Before the shortcut below and the removal: an entry still being computed isn't in the cache
+    // yet, and its query must see this cleanup when it finishes.
+    evictionRuns.incrementAndGet();
+    if (cache.estimatedSize() == 0) {
       return;
     }
     Map<SensorId, Span> spans =

@@ -16,6 +16,8 @@ import java.time.ZoneOffset;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
@@ -158,6 +160,33 @@ class MetricStatisticsCacheTest {
         List.of(
             reading(SENSOR_1, LAST_WEEK.from().minus(Duration.ofDays(1))),
             reading(SENSOR_1, LAST_WEEK.to().plus(Duration.ofDays(1)))));
+    cache.get(query, database);
+
+    assertThat(computed).hasValue(2);
+  }
+
+  @Test
+  void aQueryRunningDuringAnEvictionDoesNotKeepItsResult() throws Exception {
+    var query = query(Set.of(SENSOR_1), LAST_WEEK);
+    var started = new CountDownLatch(1);
+    var finish = new CountDownLatch(1);
+    Function<MetricQuery, List<MetricStatistic>> slowDatabase =
+        q -> {
+          started.countDown();
+          try {
+            finish.await();
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+          }
+          return database.apply(q);
+        };
+
+    // The query reads the old data, then a late reading is stored and evicts before it returns.
+    var running = CompletableFuture.supplyAsync(() -> cache.get(query, slowDatabase));
+    started.await();
+    cache.evict(List.of(reading(SENSOR_1, Instant.parse("2026-11-20T08:00:00Z"))));
+    finish.countDown();
+    running.get();
     cache.get(query, database);
 
     assertThat(computed).hasValue(2);
