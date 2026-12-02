@@ -1,6 +1,6 @@
 # API guide
 
-All paths are under `/api/v1`. Requests and responses are JSON.
+All paths are under `/api/v1`. Requests and responses are JSON. Writes need an API key: see [authentication](#authentication).
 
 ## OpenAPI and Swagger UI
 
@@ -34,12 +34,24 @@ Each returns `200` with `{"status":"UP"}`, or `503` when down. Details are hidde
 
 Don't point the load balancer or the ECS health check at `/actuator/health`. It fails when the database is unreachable, and ECS replaces tasks whose health checks fail, so a database outage would restart every task at once. Restarting can't fix the database, and new tasks can't start until it's back. Liveness and readiness leave the database out, so the tasks stay up and reconnect when it returns.
 
+## Authentication
+
+Every `POST` needs an API key in the `X-API-Key` header. `GET`s, health checks and the OpenAPI docs need none. Locally, with `./gradlew bootRun` or Compose, the key is `local-dev-api-key`.
+
+Without a key, or with a wrong one, the response is `401`:
+
+```json
+{"type": "about:blank", "title": "Unauthorized", "status": 401, "detail": "Writes need a valid API key in the X-API-Key header.", "instance": "/api/v1/sensors"}
+```
+
+In Swagger UI, use **Authorize** to set the key before trying a write. See [API keys](security.md#api-keys-on-writes) for how keys are configured and rotated.
+
 ## Sensors
 
 Register a sensor:
 
 ```sh
-curl -s -X POST localhost:8080/api/v1/sensors -H 'Content-Type: application/json' \
+curl -s -X POST localhost:8080/api/v1/sensors -H 'X-API-Key: local-dev-api-key' -H 'Content-Type: application/json' \
   -d '{"name": "Spanish Arch", "latitude": 53.270, "longitude": -9.054}'
 ```
 ```json
@@ -55,7 +67,7 @@ Returns `201` with a `Location` header. Names must be unique (`409` otherwise). 
 Submit the readings a sensor took at one moment, one value per metric:
 
 ```sh
-curl -s -X POST localhost:8080/api/v1/sensors/8/readings -H 'Content-Type: application/json' \
+curl -s -X POST localhost:8080/api/v1/sensors/8/readings -H 'X-API-Key: local-dev-api-key' -H 'Content-Type: application/json' \
   -d '{"recordedAt": "2026-11-29T20:00:00Z", "metrics": {"temperature": 8.4, "humidity": 91, "wind_speed": 22}}'
 ```
 ```json
@@ -66,7 +78,7 @@ Returns `201`. All readings are stored or none are. Sending the same readings ag
 - `recordedAt` has no offset, or is more than a minute in the future;
 - a metric name is unknown, or a value is outside its range (temperature −60 to 60 °C, humidity 0 to 100 %, wind speed 0 to 400 km/h).
 
-An unknown sensor gives `404`.
+An unknown sensor gives `404`. Both `POST`s give `401` without a valid API key.
 
 ## Metrics query
 

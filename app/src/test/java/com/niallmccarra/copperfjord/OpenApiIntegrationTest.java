@@ -102,6 +102,21 @@ class OpenApiIntegrationTest {
   }
 
   @Test
+  void specRequiresAnApiKeyOnWritesOnly() throws Exception {
+    mvc.perform(get("/v3/api-docs"))
+        .andExpect(jsonPath("$.components.securitySchemes.apiKey.type").value("apiKey"))
+        .andExpect(jsonPath("$.components.securitySchemes.apiKey.in").value("header"))
+        .andExpect(jsonPath("$.components.securitySchemes.apiKey.name").value("X-API-Key"))
+        .andExpect(jsonPath("$.paths['/api/v1/sensors'].post.security[0].apiKey").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/sensors'].post.responses['401']").exists())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/sensors/{sensorId}/readings'].post.security[0].apiKey")
+                .exists())
+        .andExpect(jsonPath("$.paths['/api/v1/sensors'].get.security").doesNotExist())
+        .andExpect(jsonPath("$.paths['/api/v1/metrics/query'].get.security").doesNotExist());
+  }
+
+  @Test
   void specContainsOnlyTheApi() throws Exception {
     mvc.perform(get("/v3/api-docs"))
         .andExpect(jsonPath("$.paths['/actuator/health']").doesNotExist());

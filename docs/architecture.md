@@ -21,7 +21,7 @@ The project uses hexagonal architecture (ports and adapters): the domain sits in
 | Module | Contains | Depends on |
 |---|---|---|
 | `core` | `model` (records and domain exceptions), `service` (use cases), `repository` (interfaces, the ports) | Nothing, no Spring |
-| `web` | `controller`: REST controllers, request and response records, the error handler | `core` |
+| `web` | `controller`: REST controllers, request and response records, the error handler. `security`: the API key on writes. `config`: the OpenAPI spec | `core` |
 | `persistence` | Repository implementations and the SQL | `core` |
 | `app` | The Spring Boot application, bean wiring and the demo fixtures | `core`; `web` and `persistence` at runtime only |
 

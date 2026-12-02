@@ -29,6 +29,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/copperfjord
       SPRING_DATASOURCE_USERNAME: copperfjord
       SPRING_DATASOURCE_PASSWORD: copperfjord
+      # The key for writes: send it in the X-API-Key header. Local only; override to change it.
+      COPPERFJORD_SECURITY_API_KEYS: ${COPPERFJORD_SECURITY_API_KEYS:-local-dev-api-key}
       # Set to "fixtures" to load the demo data: SPRING_PROFILES_ACTIVE=fixtures docker compose ...
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
     ports:
