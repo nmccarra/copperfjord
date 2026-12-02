@@ -19,6 +19,13 @@ curl -s localhost:8080/api/v1/sensors
 curl -s 'localhost:8080/api/v1/metrics/query?metrics=temperature,humidity&statistic=avg'
 ```
 
+Writes need an API key in the `X-API-Key` header. Locally it's `local-dev-api-key`:
+
+```sh
+curl -s -X POST localhost:8080/api/v1/sensors -H 'X-API-Key: local-dev-api-key' \
+  -H 'Content-Type: application/json' -d '{"name": "Spanish Arch", "latitude": 53.270, "longitude": -9.054}'
+```
+
 With only Docker installed, build and run the API and Postgres in containers instead:
 
 ```sh
@@ -36,13 +43,14 @@ SPRING_PROFILES_ACTIVE=fixtures docker compose --profile app up --build
 | `POST` | `/api/v1/sensors/{id}/readings` | Submit readings for one moment |
 | `GET` | `/api/v1/metrics/query` | Query a statistic per sensor and metric |
 
-Errors use RFC 9457 problem details. Request and response examples are in the [API guide](docs/api.md). With the app running, Swagger UI is at [localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) and the OpenAPI spec at `/v3/api-docs`.
+The `POST` endpoints need an API key in the `X-API-Key` header; reads don't. Errors use RFC 9457 problem details. Request and response examples are in the [API guide](docs/api.md). With the app running, Swagger UI is at [localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) and the OpenAPI spec at `/v3/api-docs`.
 
 ## Design
 
 - **Hexagonal architecture, enforced by Gradle modules.** `core` holds the domain and use cases, with no Spring. `web` and `persistence` depend only on `core`, and `app` wires them together. A wrong-way import doesn't compile. See [architecture](docs/architecture.md).
 - **PostgreSQL**, with the schema managed by Flyway. Aggregates are computed in SQL in one pass, so a 31-day query never loads raw readings into memory.
 - **Cached statistics.** Results for ranges that ended over an hour ago are cached in process, and a late reading evicts the entries it affects. See [caching](docs/persistence.md#caching-statistics).
+- **API key on writes.** Spring Security requires a key on every write; reads stay open. Keys come from the environment (Secrets Manager on ECS), and more than one can be set, for rotation. See [API keys](docs/security.md#api-keys-on-writes).
 - **Validation in the domain.** Records check their own rules, so each rule lives in one place and the web layer checks only the request shape.
 
 ## Technology stack
@@ -55,7 +63,7 @@ Errors use RFC 9457 problem details. Request and response examples are in the [A
 | Code quality | [Spotless with google-java-format, Error Prone, JaCoCo](docs/code-quality.md) |
 | CI | [GitHub Actions](docs/ci.md) |
 | Containers | [Docker: a multi-stage Dockerfile, Compose](docs/local-development.md#running-in-docker) |
-| Security | [CodeQL, Dependabot, secret scanning with push protection](docs/security.md) |
+| Security | [Spring Security (API keys), CodeQL, Dependabot, secret scanning with push protection](docs/security.md) |
 | Persistence | [PostgreSQL 18, Flyway, Spring Data JPA, JDBC, Caffeine](docs/persistence.md) |
 | Local development and testing | [Docker Compose, Testcontainers, JUnit 5, AssertJ](docs/local-development.md) |
 

@@ -2,6 +2,7 @@ package com.niallmccarra.copperfjord.config;
 
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.Statistic;
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
@@ -15,6 +16,8 @@ import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
 import java.util.Arrays;
@@ -38,6 +41,7 @@ class OpenApiConfiguration {
 
   private static final String PROBLEM_JSON = "application/problem+json";
   private static final String PROBLEM_SCHEMA = "ProblemDetail";
+  private static final String API_KEY_SCHEME = "apiKey";
 
   @Bean
   OpenAPI copperfjordOpenApi() {
@@ -53,7 +57,16 @@ class OpenApiConfiguration {
                 .license(new License().name("MIT").url("https://opensource.org/licenses/MIT")))
         // Relative, so the spec works wherever the API is served and the published file doesn't
         // name the machine it was generated on.
-        .servers(List.of(new Server().url("/")));
+        .servers(List.of(new Server().url("/")))
+        .components(
+            new Components()
+                .addSecuritySchemes(
+                    API_KEY_SCHEME,
+                    new SecurityScheme()
+                        .type(SecurityScheme.Type.APIKEY)
+                        .in(SecurityScheme.In.HEADER)
+                        .name("X-API-Key")
+                        .description("Required on writes. Reads need no key.")));
   }
 
   @Bean
@@ -69,6 +82,7 @@ class OpenApiConfiguration {
       operation(openApi, "/api/v1/sensors", PathItem::getPost)
           .tag("Sensors", "Register a sensor")
           .created("Registered", "Location", "URL of the new sensor")
+          .requiresApiKey()
           .problem("400", "Missing fields, or coordinates out of range")
           .problem("409", "A sensor with this name already exists");
 
@@ -81,6 +95,7 @@ class OpenApiConfiguration {
       operation(openApi, "/api/v1/sensors/{sensorId}/readings", PathItem::getPost)
           .tag("Readings", "Submit the readings a sensor took at one moment")
           .description("All readings are stored or none are.")
+          .requiresApiKey()
           .problem(
               "400",
               "No offset on recordedAt, a time in the future, an unknown metric or a value out of"
@@ -151,6 +166,12 @@ class OpenApiConfiguration {
           header, new Header().description(headerDescription).schema(new StringSchema()));
       responses.addApiResponse("201", created);
       return this;
+    }
+
+    /** Documents the API key requirement, and the 401 without a valid key. */
+    OperationDocs requiresApiKey() {
+      operation.addSecurityItem(new SecurityRequirement().addList(API_KEY_SCHEME));
+      return problem("401", "No API key, or an invalid one, in the X-API-Key header");
     }
 
     OperationDocs problem(String status, String description) {

@@ -1,6 +1,26 @@
-# Security scanning: CodeQL, Dependabot and secret scanning
+# Security: API keys, CodeQL, Dependabot and secret scanning
 
-## What it is
+## API keys on writes
+
+Every write to `/api/v1` needs an API key in the `X-API-Key` header. Reads, health checks and the OpenAPI docs are open. A static key is enough for one kind of trusted, machine-to-machine writer; OAuth2 or JWT would suit user-facing auth, and mutual TLS is heavier to run and test.
+
+How it's wired in, all in `web`'s `security` package:
+
+| Class | Does |
+|---|---|
+| [`SecurityConfiguration`](../web/src/main/java/com/niallmccarra/copperfjord/security/SecurityConfiguration.java) | Spring Security: a key is required on every `/api/v1` request except `GET`, so a new write endpoint is protected without changes here. Stateless: no sessions or login form. The API is exempt from CSRF protection, since it uses a header, not cookies, but CSRF stays on for anything else. |
+| [`ApiKeyAuthenticationProvider`](../web/src/main/java/com/niallmccarra/copperfjord/security/ApiKeyAuthenticationProvider.java) | Checks the key against every configured key in constant time, so response timing reveals nothing about it. |
+| [`ProblemDetailAuthenticationEntryPoint`](../web/src/main/java/com/niallmccarra/copperfjord/security/ProblemDetailAuthenticationEntryPoint.java) | Answers a missing or wrong key with a `401` problem detail, like every other error. |
+| [`ApiKeyProperties`](../web/src/main/java/com/niallmccarra/copperfjord/security/ApiKeyProperties.java) | The keys, from `copperfjord.security.api-keys`. The app won't start without one, or with one under 16 characters, so a missing setting can't leave writes open. |
+
+Configuring keys:
+- **Deployed:** set `COPPERFJORD_SECURITY_API_KEYS`, a comma-separated list. On ECS, the task definition's `secrets` fills it from Secrets Manager, so the app needs no AWS SDK.
+- **Locally:** `bootRun`, `bootTestRun` and Compose set `local-dev-api-key`. The tests use their own keys, in `app/src/test/resources/config/application.properties`.
+- **Rotating a key:** add the new key to the list and deploy, move the clients to it, then remove the old one and deploy again. No writes are refused at any point.
+
+## Scanning: CodeQL, Dependabot and secret scanning
+
+### What it is
 
 Three GitHub features, all free for public repositories:
 
@@ -8,12 +28,12 @@ Three GitHub features, all free for public repositories:
 - **Dependabot** raises alerts for dependencies with known vulnerabilities, and opens PRs to keep dependencies up to date.
 - **Secret scanning** looks for committed credentials, and **push protection** blocks a push that contains one.
 
-## Why it was chosen
+### Why it was chosen
 
 - **Built into GitHub** and needs almost no maintenance: no accounts, tokens or servers.
 - Covers the three common ways a service goes wrong: a bug in our code, a vulnerable dependency, and a leaked secret.
 
-## How it's wired in
+### How it's wired in
 
 | Feature | Where | What |
 |---|---|---|
@@ -27,7 +47,7 @@ Conventions:
 - **Spring-managed libraries aren't updated one by one.** Their versions come from the Spring Boot BOM, so they move when Spring Boot does.
 - **Don't dismiss a CodeQL alert without a reason** in the dismissal comment.
 
-## Useful commands and links
+### Useful commands and links
 
 ```sh
 gh api repos/nmccarra/copperfjord/code-scanning/alerts --jq '.[] | [.rule.id, .state] | @tsv'

@@ -19,10 +19,18 @@ dependencies {
 	testImplementation(testFixtures(project(":persistence")))
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+	testImplementation("org.springframework.boot:spring-boot-starter-security-test")
 	testImplementation("org.springframework:spring-jdbc")
 }
 
 // Run from the repository root, where compose.yaml lives.
 tasks.bootRun {
 	workingDir = rootDir
+}
+
+// A local-only API key, so bootRun and bootTestRun start without setup. Deployed, the key comes
+// from the environment (Secrets Manager on ECS). Set the variable to use a different one.
+tasks.withType<org.springframework.boot.gradle.tasks.run.BootRun>().configureEach {
+	environment("COPPERFJORD_SECURITY_API_KEYS",
+		System.getenv("COPPERFJORD_SECURITY_API_KEYS") ?: "local-dev-api-key")
 }
