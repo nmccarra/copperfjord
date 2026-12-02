@@ -11,8 +11,6 @@ import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.NewSensor;
 import com.niallmccarra.copperfjord.model.SensorId;
 import com.niallmccarra.copperfjord.model.Statistic;
-import com.niallmccarra.copperfjord.repository.MetricStatisticsRepository;
-import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,9 +40,10 @@ class JdbcMetricStatisticsRepositoryTest {
   private static final Instant DAY = Instant.parse("2026-11-28T00:00:00Z");
   private static final DateRange ONE_DAY = new DateRange(DAY, DAY.plus(Duration.ofDays(1)));
 
-  @Autowired private MetricStatisticsRepository statistics;
+  // The SQL implementations directly, not the cache in front of them.
+  @Autowired private JdbcMetricStatisticsRepository statistics;
   @Autowired private SensorRepository sensors;
-  @Autowired private ReadingRepository readings;
+  @Autowired private JdbcReadingRepository readings;
 
   private SensorId eyreSquare;
   private SensorId salthill;

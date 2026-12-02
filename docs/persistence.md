@@ -28,6 +28,24 @@
 
 Connection settings aren't in any properties file: locally, Spring Boot's Docker Compose support supplies them, and in tests, Testcontainers does (see [local development](local-development.md)).
 
+## Caching statistics
+
+Statistics queries are cached in process with **Caffeine**.
+
+| Class | Does |
+|---|---|
+| [`CachingMetricStatisticsRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/CachingMetricStatisticsRepository.java) | Answers from the cache, or runs the SQL and caches the result. |
+| [`EvictingReadingRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/EvictingReadingRepository.java) | Stores readings, then evicts the cached results they change. |
+| [`MetricStatisticsCache`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/MetricStatisticsCache.java) | The cache itself, and the rules below. |
+
+The rules:
+- **The key is the query.** `MetricQuery` holds its sensors and metrics as sets, so the same query written in another order hits the same entry.
+- **Only ranges that ended more than the lateness window ago are cached** (1 hour by default). Results for recent ranges still change as readings arrive, so the default "last 24 hours" query is never cached.
+- **A late reading evicts** every cached entry for its sensor, or for all sensors, whose range covers its time. Eviction waits for the transaction to commit, so a query that starts afterwards sees the reading, and a query already running when it happens doesn't keep its result. Readings are summarised per sensor first, so bulk inserts (the fixtures) cost one pass over the cache, though they may evict a little more than strictly needed. On-time readings are ignored, since no cached range can contain them, so a query running meanwhile still keeps its result.
+- **Entries expire after 1 hour** as a safety net, and at most 10,000 are kept.
+
+Caffeine is used directly rather than through Spring's cache abstraction, because eviction picks entries by sensor and time and Spring's `Cache` can only evict by exact key.
+
 Conventions:
 - **Flyway owns the schema.** Hibernate only validates that the entities match it (`ddl-auto=validate`), so a mismatch fails at startup.
 - **Never edit a migration that has been merged.** Add a new `V<n+1>__...sql` instead. Flyway checksums applied migrations and refuses to start if one changes.

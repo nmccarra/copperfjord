@@ -8,7 +8,6 @@ import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.NewSensor;
 import com.niallmccarra.copperfjord.model.SensorId;
-import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -25,8 +24,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Tests the {@link ReadingRepository} port against a real Postgres. Each test's data is rolled
- * back.
+ * Tests the {@link JdbcReadingRepository} against a real Postgres. Each test's data is rolled back.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -35,7 +33,7 @@ class JdbcReadingRepositoryTest {
 
   private static final Instant NOON = Instant.parse("2026-11-28T12:00:00Z");
 
-  @Autowired private ReadingRepository readings;
+  @Autowired private JdbcReadingRepository readings;
   @Autowired private SensorRepository sensors;
   @Autowired private JdbcTemplate jdbc;
 
