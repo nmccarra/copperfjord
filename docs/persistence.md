@@ -41,7 +41,7 @@ Statistics queries are cached in process with **Caffeine**.
 The rules:
 - **The key is the query.** `MetricQuery` holds its sensors and metrics as sets, so the same query written in another order hits the same entry.
 - **Only ranges that ended more than the lateness window ago are cached** (1 hour by default). Results for recent ranges still change as readings arrive, so the default "last 24 hours" query is never cached.
-- **A late reading evicts** every cached entry for its sensor, or for all sensors, whose range covers its time. Eviction waits for the transaction to commit, so a query that starts afterwards sees the reading, and a query already running when it happens doesn't keep its result. Readings are summarised per sensor first, so bulk inserts (the fixtures) cost one pass over the cache, though they may evict a little more than strictly needed.
+- **A late reading evicts** every cached entry for its sensor, or for all sensors, whose range covers its time. Eviction waits for the transaction to commit, so a query that starts afterwards sees the reading, and a query already running when it happens doesn't keep its result. Readings are summarised per sensor first, so bulk inserts (the fixtures) cost one pass over the cache, though they may evict a little more than strictly needed. On-time readings are ignored, since no cached range can contain them, so a query running meanwhile still keeps its result.
 - **Entries expire after 1 hour** as a safety net, and at most 10,000 are kept.
 
 Caffeine is used directly rather than through Spring's cache abstraction, because eviction picks entries by sensor and time and Spring's `Cache` can only evict by exact key.

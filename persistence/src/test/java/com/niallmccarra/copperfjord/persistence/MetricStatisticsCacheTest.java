@@ -168,6 +168,55 @@ class MetricStatisticsCacheTest {
   @Test
   void aQueryRunningDuringAnEvictionDoesNotKeepItsResult() throws Exception {
     var query = query(Set.of(SENSOR_1), LAST_WEEK);
+
+    // The query reads the old data, then a late reading is stored and evicts before it returns.
+    whileComputing(
+        query,
+        () -> cache.evict(List.of(reading(SENSOR_1, Instant.parse("2026-11-20T08:00:00Z")))));
+    cache.get(query, database);
+
+    assertThat(computed).hasValue(2);
+  }
+
+  @Test
+  void anOnTimeReadingDuringAQueryLetsItKeepItsResult() throws Exception {
+    var query = query(Set.of(SENSOR_1), LAST_WEEK);
+
+    whileComputing(query, () -> cache.evict(List.of(reading(SENSOR_1, NOW.minusSeconds(600)))));
+    cache.get(query, database);
+
+    assertThat(computed).hasValue(1);
+  }
+
+  @Test
+  void aReadingInsideTheLatenessWindowIsNeverMissingFromAResult() {
+    // Fails if ranges like this become cacheable while evict still ignores readings this recent.
+    var endsHalfAnHourAgo =
+        new DateRange(NOW.minus(Duration.ofDays(2)), NOW.minus(Duration.ofMinutes(30)));
+    var query = query(Set.of(SENSOR_1), endsHalfAnHourAgo);
+    cache.get(query, database);
+
+    cache.evict(List.of(reading(SENSOR_1, NOW.minus(Duration.ofMinutes(45)))));
+    cache.get(query, database);
+
+    assertThat(computed).hasValue(2);
+  }
+
+  @Test
+  void aReadingJustBeforeTheCutoffEvicts() {
+    var cutoff = NOW.minus(LATENESS);
+    var endsAtTheCutoff = new DateRange(cutoff.minus(Duration.ofDays(2)), cutoff.minusSeconds(1));
+    var query = query(Set.of(SENSOR_1), endsAtTheCutoff);
+    cache.get(query, database);
+
+    cache.evict(List.of(reading(SENSOR_1, cutoff.minusSeconds(2))));
+    cache.get(query, database);
+
+    assertThat(computed).hasValue(2);
+  }
+
+  /** Runs {@code meanwhile} after {@code query} has started computing and before it returns. */
+  private void whileComputing(MetricQuery query, Runnable meanwhile) throws Exception {
     var started = new CountDownLatch(1);
     var finish = new CountDownLatch(1);
     Function<MetricQuery, List<MetricStatistic>> slowDatabase =
@@ -180,16 +229,11 @@ class MetricStatisticsCacheTest {
           }
           return database.apply(q);
         };
-
-    // The query reads the old data, then a late reading is stored and evicts before it returns.
     var running = CompletableFuture.supplyAsync(() -> cache.get(query, slowDatabase));
     started.await();
-    cache.evict(List.of(reading(SENSOR_1, Instant.parse("2026-11-20T08:00:00Z"))));
+    meanwhile.run();
     finish.countDown();
     running.get();
-    cache.get(query, database);
-
-    assertThat(computed).hasValue(2);
   }
 
   private static MetricQuery query(Set<SensorId> sensors, DateRange range) {

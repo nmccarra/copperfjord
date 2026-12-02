@@ -70,7 +70,15 @@ class MetricStatisticsCache {
   }
 
   private boolean isCacheable(MetricQuery query) {
-    return query.range().to().isBefore(clock.instant().minus(properties.lateness()));
+    return query.range().to().isBefore(cacheableBefore());
+  }
+
+  /**
+   * Ranges ending before this may be cached, so only readings before it can change a cached result.
+   * {@link #evict} ignores readings at or after it: change both together.
+   */
+  private Instant cacheableBefore() {
+    return clock.instant().minus(properties.lateness());
   }
 
   /**
@@ -93,12 +101,15 @@ class MetricStatisticsCache {
   }
 
   /**
-   * Evicts the entries covering one of the readings' sensors (or every sensor) at one of their
-   * times. Readings are summarised per sensor first, so a bulk insert costs one pass over the
-   * cache.
+   * Evicts the entries covering one of the late readings' sensors (or every sensor) at one of their
+   * times. On-time readings are ignored: no cached range, nor one being computed, can contain them.
+   * Late readings are summarised per sensor first, so a bulk insert costs one pass over the cache.
    */
   void evict(Collection<MetricReading> readings) {
-    if (readings.isEmpty()) {
+    Instant cutoff = cacheableBefore();
+    List<MetricReading> late =
+        readings.stream().filter(reading -> reading.recordedAt().isBefore(cutoff)).toList();
+    if (late.isEmpty()) {
       return;
     }
     // Before the shortcut below and the removal: an entry still being computed isn't in the cache
@@ -108,7 +119,7 @@ class MetricStatisticsCache {
       return;
     }
     Map<SensorId, Span> spans =
-        readings.stream()
+        late.stream()
             .collect(
                 Collectors.toMap(
                     MetricReading::sensorId,
