@@ -92,6 +92,38 @@ class JdbcReadingRepositoryTest {
   }
 
   @Test
+  void storesARepeatedReadingOnceKeepingTheFirstValue() {
+    readings.addAll(List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON)));
+    readings.addAll(List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 10.1, NOON)));
+
+    var values =
+        jdbc.queryForList(
+            "SELECT value FROM metric_reading WHERE sensor_id = ?", Double.class, sensorId.value());
+
+    assertThat(values).containsExactly(9.4);
+  }
+
+  @Test
+  void storesTheSameReadingTwiceInOneWriteOnce() {
+    var reading = new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON);
+
+    readings.addAll(List.of(reading, reading));
+
+    assertThat(countReadings()).isEqualTo(1);
+  }
+
+  @Test
+  void storesReadingsThatDifferOnlyInMetricOrTime() {
+    readings.addAll(
+        List.of(
+            new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON),
+            new MetricReading(sensorId, MetricType.HUMIDITY, 9.4, NOON),
+            new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON.plusSeconds(1))));
+
+    assertThat(countReadings()).isEqualTo(3);
+  }
+
+  @Test
   void doesNothingForAnEmptyList() {
     readings.addAll(List.of());
 

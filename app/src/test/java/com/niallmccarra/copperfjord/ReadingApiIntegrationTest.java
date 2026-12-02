@@ -66,6 +66,18 @@ class ReadingApiIntegrationTest {
   }
 
   @Test
+  void aRetriedSubmissionStoresEachReadingOnce() throws Exception {
+    var metrics = "{\"temperature\": 9.4, \"humidity\": 82}";
+    submit(sensorId, "2026-11-28T12:00:00Z", metrics).andExpect(status().isCreated());
+
+    submit(sensorId, "2026-11-28T12:00:00Z", metrics)
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.stored").value(2));
+
+    assertThat(countReadings()).isEqualTo(2);
+  }
+
+  @Test
   void rejectsAFutureTimeAgainstTheRealClock() throws Exception {
     var nextHour = Instant.now().plus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS);
 
