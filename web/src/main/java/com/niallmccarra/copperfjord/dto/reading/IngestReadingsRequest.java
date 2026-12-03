@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.controller;
+package com.niallmccarra.copperfjord.dto.reading;
 
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -12,5 +12,5 @@ import java.util.Map;
  * <p>Checks only shape. {@code OffsetDateTime} means a timestamp without an offset is rejected as
  * ambiguous. Metric names, value ranges and the time rules are checked by the domain.
  */
-record IngestReadingsRequest(
+public record IngestReadingsRequest(
     @NotNull OffsetDateTime recordedAt, @NotEmpty Map<String, @NotNull Double> metrics) {}

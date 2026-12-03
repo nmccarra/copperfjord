@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.controller;
+package com.niallmccarra.copperfjord.dto.sensor;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -8,5 +8,5 @@ import jakarta.validation.constraints.NotNull;
  * not blank. The domain enforces the rules (coordinate ranges, name length), so each rule lives in
  * one place.
  */
-record RegisterSensorRequest(
+public record RegisterSensorRequest(
     @NotBlank String name, @NotNull Double latitude, @NotNull Double longitude) {}

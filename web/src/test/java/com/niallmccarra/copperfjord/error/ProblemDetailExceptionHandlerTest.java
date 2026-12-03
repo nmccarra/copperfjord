@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.controller;
+package com.niallmccarra.copperfjord.error;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;

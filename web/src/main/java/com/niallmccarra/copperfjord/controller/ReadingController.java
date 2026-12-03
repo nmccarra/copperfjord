@@ -1,5 +1,7 @@
 package com.niallmccarra.copperfjord.controller;
 
+import com.niallmccarra.copperfjord.dto.reading.IngestReadingsRequest;
+import com.niallmccarra.copperfjord.dto.reading.IngestReadingsResponse;
 import com.niallmccarra.copperfjord.exceptions.InvalidReadingException;
 import com.niallmccarra.copperfjord.model.metric.MetricType;
 import com.niallmccarra.copperfjord.model.sensor.SensorId;

@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.niallmccarra.copperfjord.error.ProblemDetailExceptionHandler;
 import com.niallmccarra.copperfjord.exceptions.InvalidDateRangeException;
 import com.niallmccarra.copperfjord.exceptions.SensorNotFoundException;
 import com.niallmccarra.copperfjord.model.metric.MetricType;

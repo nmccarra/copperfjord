@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.controller;
+package com.niallmccarra.copperfjord.error;
 
 import com.niallmccarra.copperfjord.exceptions.ConflictingReadingException;
 import com.niallmccarra.copperfjord.exceptions.DomainValidationException;
@@ -32,7 +32,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * ResponseEntityExceptionHandler}, which already produces ProblemDetail.
  */
 @RestControllerAdvice
-class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
+public class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(ProblemDetailExceptionHandler.class);
 

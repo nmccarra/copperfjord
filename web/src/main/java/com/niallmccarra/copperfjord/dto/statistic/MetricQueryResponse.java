@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.controller;
+package com.niallmccarra.copperfjord.dto.statistic;
 
 import com.niallmccarra.copperfjord.model.statistic.MetricQueryResult;
 import com.niallmccarra.copperfjord.model.statistic.MetricStatistic;
@@ -6,12 +6,13 @@ import java.time.Instant;
 import java.util.List;
 
 /** The statistic computed per sensor and metric, with the range actually used. */
-record MetricQueryResponse(String statistic, Instant from, Instant to, List<Result> results) {
+public record MetricQueryResponse(
+    String statistic, Instant from, Instant to, List<Result> results) {
 
   /** One sensor and metric: the computed value, its unit and how many readings it covers. */
-  record Result(long sensorId, String metric, String unit, double value, long readings) {
+  public record Result(long sensorId, String metric, String unit, double value, long readings) {
 
-    static Result from(MetricStatistic statistic) {
+    public static Result from(MetricStatistic statistic) {
       return new Result(
           statistic.sensorId().value(),
           statistic.metric().apiName(),
@@ -21,7 +22,7 @@ record MetricQueryResponse(String statistic, Instant from, Instant to, List<Resu
     }
   }
 
-  static MetricQueryResponse from(MetricQueryResult result) {
+  public static MetricQueryResponse from(MetricQueryResult result) {
     return new MetricQueryResponse(
         result.statistic().apiName(),
         result.range().from(),

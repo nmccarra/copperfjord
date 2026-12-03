@@ -1,5 +1,7 @@
 package com.niallmccarra.copperfjord.controller;
 
+import com.niallmccarra.copperfjord.dto.sensor.RegisterSensorRequest;
+import com.niallmccarra.copperfjord.dto.sensor.SensorResponse;
 import com.niallmccarra.copperfjord.model.sensor.Coordinates;
 import com.niallmccarra.copperfjord.model.sensor.NewSensor;
 import com.niallmccarra.copperfjord.model.sensor.SensorId;

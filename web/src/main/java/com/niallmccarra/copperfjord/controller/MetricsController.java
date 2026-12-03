@@ -1,5 +1,6 @@
 package com.niallmccarra.copperfjord.controller;
 
+import com.niallmccarra.copperfjord.dto.statistic.MetricQueryResponse;
 import com.niallmccarra.copperfjord.model.metric.MetricType;
 import com.niallmccarra.copperfjord.model.sensor.SensorId;
 import com.niallmccarra.copperfjord.model.statistic.Statistic;
