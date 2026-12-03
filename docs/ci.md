@@ -19,7 +19,7 @@ One workflow, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), runs on
 3. **`gradle/actions/setup-gradle`** caches dependencies and build outputs between runs, and validates the Gradle wrapper's checksum, so a tampered wrapper jar fails the run.
 4. **`./gradlew build`** runs the same command as locally: format check, Error Prone, every module's tests and the coverage minimum. The Testcontainers tests use the runner's Docker.
 5. **`madrapps/jacoco-report`**, on PRs only, posts coverage for the project and the changed files as a comment, and updates the same comment on later pushes. It shows JaCoCo's instruction coverage, because the released action can't report lines, so its numbers differ slightly from the line minimum. It only reports. Gradle enforces the minimum.
-6. **`docker compose --profile app up --build --wait`** builds the API image from the Dockerfile and starts it with Postgres, and the map frontend, built from the [copperfjord-spa](https://github.com/nmccarra/copperfjord-spa) repository's `main` branch.
+6. **`docker compose --profile app up --build --wait app`** builds the API image from the Dockerfile and starts it with Postgres. It starts only the `app` service, not the map frontend, which [copperfjord-spa](https://github.com/nmccarra/copperfjord-spa)'s own CI builds, so a change there can't fail this build.
 7. **A health check** polls `/actuator/health` until the API answers, and prints the app's logs if it never does. The image isn't pushed anywhere.
 8. **`actions/upload-artifact`** keeps every module's test reports for 7 days when the build fails.
 

@@ -37,7 +37,7 @@ The Dockerfile has two stages:
 - **Build:** Corretto 25 builds the jar with the Gradle wrapper. The Gradle download, `buildSrc` and dependencies are cached in their own layer, so a code change only recompiles. Tests aren't run here; CI runs them.
 - **Runtime:** headless Corretto 25 with the jar split into layers (dependencies, Spring Boot loader, application), so a code change only replaces the small application layer. It runs as an unprivileged user, and the heap is sized from the container's memory limit.
 
-The image stays on your machine. CI builds it, with the frontend, and checks it starts healthy on every PR, but doesn't push it anywhere (see [CI](ci.md)).
+The image stays on your machine. CI builds it and checks it starts healthy on every PR, but doesn't push it anywhere (see [CI](ci.md)).
 
 If `docker compose` isn't found, you probably have the standalone `docker-compose` (for example from Homebrew): use that command instead.
 
