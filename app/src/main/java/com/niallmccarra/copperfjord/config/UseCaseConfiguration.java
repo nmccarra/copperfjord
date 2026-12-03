@@ -8,6 +8,7 @@ import com.niallmccarra.copperfjord.service.IngestReadings;
 import com.niallmccarra.copperfjord.service.QueryMetrics;
 import com.niallmccarra.copperfjord.service.RegisterSensor;
 import java.time.Clock;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,6 +17,7 @@ import org.springframework.context.annotation.Configuration;
  * framework annotations, so the core stays independent of Spring.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(IngestionProperties.class)
 class UseCaseConfiguration {
 
   @Bean
@@ -29,8 +31,12 @@ class UseCaseConfiguration {
   }
 
   @Bean
-  IngestReadings ingestReadings(SensorRepository sensors, ReadingRepository readings, Clock clock) {
-    return new IngestReadings(sensors, readings, clock);
+  IngestReadings ingestReadings(
+      SensorRepository sensors,
+      ReadingRepository readings,
+      Clock clock,
+      IngestionProperties properties) {
+    return new IngestReadings(sensors, readings, clock, properties.toLimits());
   }
 
   @Bean

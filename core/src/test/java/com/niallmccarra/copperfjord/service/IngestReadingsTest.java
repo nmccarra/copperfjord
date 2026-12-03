@@ -13,6 +13,7 @@ import com.niallmccarra.copperfjord.model.NewSensor;
 import com.niallmccarra.copperfjord.model.SensorId;
 import com.niallmccarra.copperfjord.model.SensorNotFoundException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -22,11 +23,13 @@ import org.junit.jupiter.api.Test;
 class IngestReadingsTest {
 
   private static final Instant NOW = Instant.parse("2026-11-28T12:00:00Z");
+  private static final IngestionLimits LIMITS =
+      new IngestionLimits(Duration.ofMinutes(5), Duration.ofDays(7));
 
   private final InMemorySensorRepository sensors = new InMemorySensorRepository();
   private final InMemoryReadingRepository readings = new InMemoryReadingRepository();
   private final IngestReadings ingestReadings =
-      new IngestReadings(sensors, readings, Clock.fixed(NOW, ZoneOffset.UTC));
+      new IngestReadings(sensors, readings, Clock.fixed(NOW, ZoneOffset.UTC), LIMITS);
 
   private SensorId sensorId;
 
@@ -85,12 +88,27 @@ class IngestReadingsTest {
   }
 
   @Test
-  void acceptsReadingsFromThePast() {
-    var lastWeek = NOW.minusSeconds(7 * 24 * 3600);
+  void acceptsATimeExactlyTheMaximumAgeOld() {
+    var oldestAllowed = NOW.minus(LIMITS.maxReadingAge());
 
-    ingestReadings.ingest(sensorId, lastWeek, Map.of(MetricType.TEMPERATURE, 9.4));
+    ingestReadings.ingest(sensorId, oldestAllowed, Map.of(MetricType.TEMPERATURE, 9.4));
 
-    assertThat(readings.stored()).extracting(MetricReading::recordedAt).containsExactly(lastWeek);
+    assertThat(readings.stored())
+        .extracting(MetricReading::recordedAt)
+        .containsExactly(oldestAllowed);
+  }
+
+  @Test
+  void rejectsATimeOlderThanTheMaximumAgeAndStoresNothing() {
+    var tooOld = NOW.minus(LIMITS.maxReadingAge()).minusSeconds(1);
+
+    assertThatExceptionOfType(InvalidReadingException.class)
+        .isThrownBy(
+            () -> ingestReadings.ingest(sensorId, tooOld, Map.of(MetricType.TEMPERATURE, 9.4)))
+        .withMessage(
+            "Reading time 2026-11-21T11:59:59Z is more than 7 days old; server time is"
+                + " 2026-11-28T12:00:00Z");
+    assertThat(readings.stored()).isEmpty();
   }
 
   @Test
@@ -111,7 +129,7 @@ class IngestReadingsTest {
 
   @Test
   void acceptsATimeUpToTheAllowedClockSkewAhead() {
-    var latestAllowed = NOW.plus(IngestReadings.MAX_CLOCK_SKEW);
+    var latestAllowed = NOW.plus(LIMITS.maxClockSkew());
 
     ingestReadings.ingest(sensorId, latestAllowed, Map.of(MetricType.TEMPERATURE, 9.4));
 
@@ -120,12 +138,14 @@ class IngestReadingsTest {
 
   @Test
   void rejectsATimeBeyondTheAllowedClockSkewAndStoresNothing() {
-    var tooLate = NOW.plus(IngestReadings.MAX_CLOCK_SKEW).plusSeconds(1);
+    var tooLate = NOW.plus(LIMITS.maxClockSkew()).plusSeconds(1);
 
     assertThatExceptionOfType(InvalidReadingException.class)
         .isThrownBy(
             () -> ingestReadings.ingest(sensorId, tooLate, Map.of(MetricType.TEMPERATURE, 9.4)))
-        .withMessage("Reading time 2026-11-28T12:01:01Z is in the future");
+        .withMessage(
+            "Reading time 2026-11-28T12:05:01Z is more than 5 minutes ahead of server time"
+                + " 2026-11-28T12:00:00Z; check the sensor's clock");
     assertThat(readings.stored()).isEmpty();
   }
 

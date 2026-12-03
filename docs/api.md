@@ -81,7 +81,7 @@ Response:
 ```
 
 Returns `201`. All readings are stored or none are. Sending the same readings again is safe, for example when a sensor retries after a network error: a metric already stored for that sensor and time isn't stored again, and is counted in `duplicates`. If every reading was already stored, the response is `200` with `inserted: 0`. A different value for a metric already stored for that sensor and time is rejected with `409`, and nothing from the request is stored. Rejected with `400` if:
-- `recordedAt` has no offset, or is more than a minute in the future;
+- `recordedAt` has no offset, is more than 5 minutes ahead of server time, or is more than 7 days old (set with `copperfjord.ingestion.max-clock-skew` and `copperfjord.ingestion.max-reading-age`);
 - a metric name is unknown, or a value is outside its range (temperature −60 to 60 °C, humidity 0 to 100 %, wind speed 0 to 400 km/h).
 
 An unknown sensor gives `404`. Both `POST`s give `401` without a valid API key.

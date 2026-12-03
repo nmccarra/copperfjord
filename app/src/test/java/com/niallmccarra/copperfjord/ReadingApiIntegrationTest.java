@@ -1,6 +1,7 @@
 package com.niallmccarra.copperfjord;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -41,8 +42,12 @@ class ReadingApiIntegrationTest {
   private MockMvc mvc;
   private long sensorId;
 
+  /** A recent time, within the limits on reading times wherever the test runs. */
+  private String anHourAgo;
+
   @BeforeEach
   void setUp() {
+    anHourAgo = Instant.now().minus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS).toString();
     mvc = MockMvcBuilders.webAppContextSetup(context).build();
     sensorId =
         sensors.add(new NewSensor("Eyre Square", new Coordinates(53.274, -9.049))).id().value();
@@ -50,10 +55,7 @@ class ReadingApiIntegrationTest {
 
   @Test
   void storesEveryMetricWithTheReportedTime() throws Exception {
-    submit(
-            sensorId,
-            "2026-11-28T12:00:00Z",
-            "{\"temperature\": 9.4, \"humidity\": 82, \"wind_speed\": 22}")
+    submit(sensorId, anHourAgo, "{\"temperature\": 9.4, \"humidity\": 82, \"wind_speed\": 22}")
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.inserted").value(3))
         .andExpect(jsonPath("$.duplicates").value(0));
@@ -70,9 +72,9 @@ class ReadingApiIntegrationTest {
   @Test
   void aRetriedSubmissionStoresEachReadingOnceAndReturns200() throws Exception {
     var metrics = "{\"temperature\": 9.4, \"humidity\": 82}";
-    submit(sensorId, "2026-11-28T12:00:00Z", metrics).andExpect(status().isCreated());
+    submit(sensorId, anHourAgo, metrics).andExpect(status().isCreated());
 
-    submit(sensorId, "2026-11-28T12:00:00Z", metrics)
+    submit(sensorId, anHourAgo, metrics)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.inserted").value(0))
         .andExpect(jsonPath("$.duplicates").value(2));
@@ -82,10 +84,9 @@ class ReadingApiIntegrationTest {
 
   @Test
   void aPartlyRepeatedSubmissionStoresOnlyTheNewReadings() throws Exception {
-    submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 9.4}")
-        .andExpect(status().isCreated());
+    submit(sensorId, anHourAgo, "{\"temperature\": 9.4}").andExpect(status().isCreated());
 
-    submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 9.4, \"humidity\": 82}")
+    submit(sensorId, anHourAgo, "{\"temperature\": 9.4, \"humidity\": 82}")
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.inserted").value(1))
         .andExpect(jsonPath("$.duplicates").value(1));
@@ -95,10 +96,9 @@ class ReadingApiIntegrationTest {
 
   @Test
   void aDifferentValueForAStoredReadingIs409AndKeepsTheStoredValue() throws Exception {
-    submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 9.4}")
-        .andExpect(status().isCreated());
+    submit(sensorId, anHourAgo, "{\"temperature\": 9.4}").andExpect(status().isCreated());
 
-    submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 10.1}")
+    submit(sensorId, anHourAgo, "{\"temperature\": 10.1}")
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.conflicts[0].metric").value("temperature"))
         .andExpect(jsonPath("$.conflicts[0].storedValue").value(9.4))
@@ -118,10 +118,9 @@ class ReadingApiIntegrationTest {
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   void aConflictStoresNothingFromTheRequest() throws Exception {
     try {
-      submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 9.4}")
-          .andExpect(status().isCreated());
+      submit(sensorId, anHourAgo, "{\"temperature\": 9.4}").andExpect(status().isCreated());
 
-      submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 10.1, \"humidity\": 82}")
+      submit(sensorId, anHourAgo, "{\"temperature\": 10.1, \"humidity\": 82}")
           .andExpect(status().isConflict());
 
       assertThat(countReadings()).isEqualTo(1);
@@ -137,13 +136,27 @@ class ReadingApiIntegrationTest {
 
     submit(sensorId, nextHour.toString(), "{\"temperature\": 9.4}")
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.detail").value("Reading time " + nextHour + " is in the future"));
+        .andExpect(
+            jsonPath("$.detail")
+                .value(startsWith("Reading time " + nextHour + " is more than 5 minutes ahead")));
+    assertThat(countReadings()).isZero();
+  }
+
+  @Test
+  void rejectsATimeOlderThanTheMaximumAgeAgainstTheRealClock() throws Exception {
+    var eightDaysAgo = Instant.now().minus(8, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+
+    submit(sensorId, eightDaysAgo.toString(), "{\"temperature\": 9.4}")
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            jsonPath("$.detail")
+                .value(startsWith("Reading time " + eightDaysAgo + " is more than 7 days old")));
     assertThat(countReadings()).isZero();
   }
 
   @Test
   void storesNothingWhenOneValueIsOutOfRange() throws Exception {
-    submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 9.4, \"humidity\": 140}")
+    submit(sensorId, anHourAgo, "{\"temperature\": 9.4, \"humidity\": 140}")
         .andExpect(status().isBadRequest());
 
     assertThat(countReadings()).isZero();
@@ -151,8 +164,7 @@ class ReadingApiIntegrationTest {
 
   @Test
   void returns404ForAnUnknownSensor() throws Exception {
-    submit(999_999, "2026-11-28T12:00:00Z", "{\"temperature\": 9.4}")
-        .andExpect(status().isNotFound());
+    submit(999_999, anHourAgo, "{\"temperature\": 9.4}").andExpect(status().isNotFound());
   }
 
   private ResultActions submit(long sensor, String recordedAt, String metrics) throws Exception {
