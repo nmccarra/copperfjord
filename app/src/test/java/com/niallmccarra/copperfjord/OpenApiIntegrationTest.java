@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.niallmccarra.copperfjord.model.MetricType;
-import com.niallmccarra.copperfjord.model.Statistic;
+import com.niallmccarra.copperfjord.model.metric.MetricType;
+import com.niallmccarra.copperfjord.model.statistic.Statistic;
 import com.niallmccarra.copperfjord.persistence.TestcontainersConfiguration;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

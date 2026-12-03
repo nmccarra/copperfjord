@@ -3,10 +3,10 @@ package com.niallmccarra.copperfjord.exceptions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import com.niallmccarra.copperfjord.model.Coordinates;
-import com.niallmccarra.copperfjord.model.MetricReading;
-import com.niallmccarra.copperfjord.model.MetricType;
-import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.model.metric.MetricType;
+import com.niallmccarra.copperfjord.model.reading.MetricReading;
+import com.niallmccarra.copperfjord.model.sensor.Coordinates;
+import com.niallmccarra.copperfjord.model.sensor.SensorId;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 

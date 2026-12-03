@@ -13,12 +13,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.niallmccarra.copperfjord.exceptions.InvalidDateRangeException;
 import com.niallmccarra.copperfjord.exceptions.SensorNotFoundException;
-import com.niallmccarra.copperfjord.model.DateRange;
-import com.niallmccarra.copperfjord.model.MetricQueryResult;
-import com.niallmccarra.copperfjord.model.MetricStatistic;
-import com.niallmccarra.copperfjord.model.MetricType;
-import com.niallmccarra.copperfjord.model.SensorId;
-import com.niallmccarra.copperfjord.model.Statistic;
+import com.niallmccarra.copperfjord.model.metric.MetricType;
+import com.niallmccarra.copperfjord.model.sensor.SensorId;
+import com.niallmccarra.copperfjord.model.statistic.DateRange;
+import com.niallmccarra.copperfjord.model.statistic.MetricQueryResult;
+import com.niallmccarra.copperfjord.model.statistic.MetricStatistic;
+import com.niallmccarra.copperfjord.model.statistic.Statistic;
 import com.niallmccarra.copperfjord.service.MetricsQueryService;
 import java.time.Duration;
 import java.time.Instant;

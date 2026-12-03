@@ -1,8 +1,8 @@
 package com.niallmccarra.copperfjord.service;
 
 import com.niallmccarra.copperfjord.exceptions.DuplicateSensorNameException;
-import com.niallmccarra.copperfjord.model.NewSensor;
-import com.niallmccarra.copperfjord.model.Sensor;
+import com.niallmccarra.copperfjord.model.sensor.NewSensor;
+import com.niallmccarra.copperfjord.model.sensor.Sensor;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
 
 /** Registers a new sensor so it can report readings. */

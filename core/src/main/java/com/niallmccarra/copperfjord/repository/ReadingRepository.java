@@ -1,7 +1,7 @@
 package com.niallmccarra.copperfjord.repository;
 
 import com.niallmccarra.copperfjord.exceptions.ConflictingReadingException;
-import com.niallmccarra.copperfjord.model.MetricReading;
+import com.niallmccarra.copperfjord.model.reading.MetricReading;
 import java.util.List;
 
 /** Stores metric readings. Implemented by an outbound adapter. */

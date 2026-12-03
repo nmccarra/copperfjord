@@ -1,7 +1,7 @@
 package com.niallmccarra.copperfjord.controller;
 
-import com.niallmccarra.copperfjord.model.MetricQueryResult;
-import com.niallmccarra.copperfjord.model.MetricStatistic;
+import com.niallmccarra.copperfjord.model.statistic.MetricQueryResult;
+import com.niallmccarra.copperfjord.model.statistic.MetricStatistic;
 import java.time.Instant;
 import java.util.List;
 

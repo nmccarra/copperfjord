@@ -1,8 +1,8 @@
 package com.niallmccarra.copperfjord.controller;
 
-import com.niallmccarra.copperfjord.model.MetricType;
-import com.niallmccarra.copperfjord.model.SensorId;
-import com.niallmccarra.copperfjord.model.Statistic;
+import com.niallmccarra.copperfjord.model.metric.MetricType;
+import com.niallmccarra.copperfjord.model.sensor.SensorId;
+import com.niallmccarra.copperfjord.model.statistic.Statistic;
 import com.niallmccarra.copperfjord.service.MetricsQueryService;
 import java.time.Instant;
 import java.time.OffsetDateTime;

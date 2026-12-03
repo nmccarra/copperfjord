@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.niallmccarra.copperfjord.exceptions.SensorNotFoundException;
-import com.niallmccarra.copperfjord.model.Coordinates;
-import com.niallmccarra.copperfjord.model.NewSensor;
-import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.model.sensor.Coordinates;
+import com.niallmccarra.copperfjord.model.sensor.NewSensor;
+import com.niallmccarra.copperfjord.model.sensor.SensorId;
 import org.junit.jupiter.api.Test;
 
 class SensorRetrievalServiceTest {

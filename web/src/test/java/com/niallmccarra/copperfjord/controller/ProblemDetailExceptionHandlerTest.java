@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.niallmccarra.copperfjord.exceptions.InvalidReadingException;
 import com.niallmccarra.copperfjord.exceptions.InvalidSensorException;
 import com.niallmccarra.copperfjord.exceptions.SensorNotFoundException;
-import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.model.sensor.SensorId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

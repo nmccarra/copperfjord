@@ -1,8 +1,8 @@
 package com.niallmccarra.copperfjord.controller;
 
-import com.niallmccarra.copperfjord.model.Coordinates;
-import com.niallmccarra.copperfjord.model.NewSensor;
-import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.model.sensor.Coordinates;
+import com.niallmccarra.copperfjord.model.sensor.NewSensor;
+import com.niallmccarra.copperfjord.model.sensor.SensorId;
 import com.niallmccarra.copperfjord.service.SensorRegistrationService;
 import com.niallmccarra.copperfjord.service.SensorRetrievalService;
 import jakarta.validation.Valid;

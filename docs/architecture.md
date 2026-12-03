@@ -22,9 +22,9 @@ The project uses hexagonal architecture (ports and adapters): the domain sits in
 
 | Module | Contains | Depends on |
 |---|---|---|
-| `core` | `model` (records), `exceptions` (domain exceptions), `service` (use cases), `repository` (interfaces, the ports) | Nothing, no Spring |
+| `core` | `model` (records, in `sensor`, `reading`, `metric` and `statistic` sub-packages), `exceptions` (domain exceptions), `service` (use cases), `repository` (interfaces, the ports) | Nothing, no Spring |
 | `web` | `controller`: REST controllers, request and response records, the error handler. `security`: the API key on writes. `config`: the OpenAPI spec | `core` |
-| `persistence` | Repository implementations and the SQL | `core` |
+| `persistence` | Repository implementations by area (`sensor`, `reading`, `statistic`), the JPA `entity` package, and the SQL | `core` |
 | `app` | The Spring Boot application, bean wiring and the demo fixtures | `core`; `web` and `persistence` at runtime only |
 
 The rules this gives you:

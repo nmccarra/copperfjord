@@ -1,8 +1,8 @@
 package com.niallmccarra.copperfjord.service;
 
 import com.niallmccarra.copperfjord.exceptions.ConflictingReadingException;
-import com.niallmccarra.copperfjord.model.MetricReading;
-import com.niallmccarra.copperfjord.model.ReadingConflict;
+import com.niallmccarra.copperfjord.model.reading.MetricReading;
+import com.niallmccarra.copperfjord.model.reading.ReadingConflict;
 import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import java.util.ArrayList;
 import java.util.List;

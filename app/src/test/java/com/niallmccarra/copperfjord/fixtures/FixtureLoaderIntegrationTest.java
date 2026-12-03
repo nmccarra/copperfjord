@@ -2,7 +2,7 @@ package com.niallmccarra.copperfjord.fixtures;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.niallmccarra.copperfjord.model.Sensor;
+import com.niallmccarra.copperfjord.model.sensor.Sensor;
 import com.niallmccarra.copperfjord.persistence.TestcontainersConfiguration;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Duration;

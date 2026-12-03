@@ -1,7 +1,7 @@
 package com.niallmccarra.copperfjord.repository;
 
-import com.niallmccarra.copperfjord.model.MetricQuery;
-import com.niallmccarra.copperfjord.model.MetricStatistic;
+import com.niallmccarra.copperfjord.model.statistic.MetricQuery;
+import com.niallmccarra.copperfjord.model.statistic.MetricStatistic;
 import java.util.List;
 
 /** Computes statistics over stored readings. Implemented by the persistence module. */
