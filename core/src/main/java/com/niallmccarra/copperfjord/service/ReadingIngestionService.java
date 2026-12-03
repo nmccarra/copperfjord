@@ -18,14 +18,14 @@ import java.util.Map;
  * Stores the metric values a sensor reported at one moment. The business rules live here and in the
  * domain, so they apply to every way readings arrive (HTTP, fixtures, a future queue).
  */
-public class IngestReadings {
+public class ReadingIngestionService {
 
   private final SensorRepository sensors;
   private final ReadingRepository readings;
   private final Clock clock;
   private final IngestionLimits limits;
 
-  public IngestReadings(
+  public ReadingIngestionService(
       SensorRepository sensors, ReadingRepository readings, Clock clock, IngestionLimits limits) {
     this.sensors = sensors;
     this.readings = readings;

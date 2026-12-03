@@ -19,7 +19,7 @@ import com.niallmccarra.copperfjord.model.MetricStatistic;
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.SensorId;
 import com.niallmccarra.copperfjord.model.Statistic;
-import com.niallmccarra.copperfjord.service.QueryMetrics;
+import com.niallmccarra.copperfjord.service.MetricsQueryService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -34,15 +34,15 @@ class MetricsControllerTest {
   private static final Instant FROM = Instant.parse("2026-11-21T00:00:00Z");
   private static final Instant TO = Instant.parse("2026-11-28T00:00:00Z");
 
-  private final QueryMetrics queryMetrics = mock(QueryMetrics.class);
+  private final MetricsQueryService metricsQueryService = mock(MetricsQueryService.class);
   private final MockMvc mvc =
-      MockMvcBuilders.standaloneSetup(new MetricsController(queryMetrics))
+      MockMvcBuilders.standaloneSetup(new MetricsController(metricsQueryService))
           .setControllerAdvice(new ProblemDetailExceptionHandler())
           .build();
 
   @Test
   void returnsTheStatisticPerSensorAndMetricWithUnits() throws Exception {
-    when(queryMetrics.query(
+    when(metricsQueryService.query(
             Set.of(new SensorId(1)),
             Set.of(MetricType.TEMPERATURE, MetricType.HUMIDITY),
             Statistic.AVG,
@@ -77,7 +77,7 @@ class MetricsControllerTest {
 
   @Test
   void defaultsToAllSensorsTheAverageAndTheLatestDay() throws Exception {
-    when(queryMetrics.query(any(), any(), any(), any(), any()))
+    when(metricsQueryService.query(any(), any(), any(), any(), any()))
         .thenReturn(
             new MetricQueryResult(
                 Statistic.AVG, new DateRange(TO.minus(Duration.ofDays(1)), TO), List.of()));
@@ -86,14 +86,14 @@ class MetricsControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.results.length()").value(0));
 
-    verify(queryMetrics)
+    verify(metricsQueryService)
         .query(
             eq(Set.of()), eq(Set.of(MetricType.WIND_SPEED)), eq(Statistic.AVG), isNull(), isNull());
   }
 
   @Test
   void acceptsRepeatedParametersAsWellAsCommaSeparated() throws Exception {
-    when(queryMetrics.query(any(), any(), any(), any(), any()))
+    when(metricsQueryService.query(any(), any(), any(), any(), any()))
         .thenReturn(new MetricQueryResult(Statistic.MAX, new DateRange(FROM, TO), List.of()));
 
     mvc.perform(
@@ -103,7 +103,7 @@ class MetricsControllerTest {
                 .param("statistic", "MAX"))
         .andExpect(status().isOk());
 
-    verify(queryMetrics)
+    verify(metricsQueryService)
         .query(
             eq(Set.of(new SensorId(1), new SensorId(2))),
             eq(Set.of(MetricType.TEMPERATURE)),
@@ -115,7 +115,7 @@ class MetricsControllerTest {
   @Test
   void requiresMetrics() throws Exception {
     mvc.perform(get("/api/v1/metrics/query")).andExpect(status().isBadRequest());
-    verifyNoInteractions(queryMetrics);
+    verifyNoInteractions(metricsQueryService);
   }
 
   @Test
@@ -126,7 +126,7 @@ class MetricsControllerTest {
             jsonPath("$.detail")
                 .value(
                     "Unknown metric 'pressure'; expected one of temperature, humidity, wind_speed"));
-    verifyNoInteractions(queryMetrics);
+    verifyNoInteractions(metricsQueryService);
   }
 
   @Test
@@ -139,7 +139,7 @@ class MetricsControllerTest {
         .andExpect(
             jsonPath("$.detail")
                 .value("Unknown statistic 'median'; expected one of min, max, avg"));
-    verifyNoInteractions(queryMetrics);
+    verifyNoInteractions(metricsQueryService);
   }
 
   @Test
@@ -149,7 +149,7 @@ class MetricsControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(
             jsonPath("$.detail").value("Unknown statistic 'sum'; expected one of min, max, avg"));
-    verifyNoInteractions(queryMetrics);
+    verifyNoInteractions(metricsQueryService);
   }
 
   @Test
@@ -160,7 +160,7 @@ class MetricsControllerTest {
     mvc.perform(
             get("/api/v1/metrics/query").param("metrics", "temperature").param("sensorIds", "abc"))
         .andExpect(status().isBadRequest());
-    verifyNoInteractions(queryMetrics);
+    verifyNoInteractions(metricsQueryService);
   }
 
   @Test
@@ -171,12 +171,12 @@ class MetricsControllerTest {
                 .param("from", "2026-11-21T00:00:00")
                 .param("to", "2026-11-28T00:00:00"))
         .andExpect(status().isBadRequest());
-    verifyNoInteractions(queryMetrics);
+    verifyNoInteractions(metricsQueryService);
   }
 
   @Test
   void returns400ForAnInvalidRange() throws Exception {
-    when(queryMetrics.query(any(), any(), any(), any(), any()))
+    when(metricsQueryService.query(any(), any(), any(), any(), any()))
         .thenThrow(new InvalidDateRangeException("'from' and 'to' must be given together"));
 
     mvc.perform(
@@ -189,7 +189,7 @@ class MetricsControllerTest {
 
   @Test
   void returns404ForAnUnknownSensor() throws Exception {
-    when(queryMetrics.query(any(), any(), any(), any(), any()))
+    when(metricsQueryService.query(any(), any(), any(), any(), any()))
         .thenThrow(new SensorNotFoundException(new SensorId(42)));
 
     mvc.perform(

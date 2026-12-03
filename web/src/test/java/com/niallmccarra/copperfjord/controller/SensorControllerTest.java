@@ -17,8 +17,8 @@ import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.NewSensor;
 import com.niallmccarra.copperfjord.model.Sensor;
 import com.niallmccarra.copperfjord.model.SensorId;
-import com.niallmccarra.copperfjord.service.FindSensors;
-import com.niallmccarra.copperfjord.service.RegisterSensor;
+import com.niallmccarra.copperfjord.service.SensorRegistrationService;
+import com.niallmccarra.copperfjord.service.SensorRetrievalService;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -33,16 +33,19 @@ class SensorControllerTest {
   private static final Sensor EYRE_SQUARE =
       new Sensor(new SensorId(1), "Eyre Square", new Coordinates(53.274, -9.049), CREATED_AT);
 
-  private final RegisterSensor registerSensor = mock(RegisterSensor.class);
-  private final FindSensors findSensors = mock(FindSensors.class);
+  private final SensorRegistrationService sensorRegistrationService =
+      mock(SensorRegistrationService.class);
+  private final SensorRetrievalService sensorRetrievalService = mock(SensorRetrievalService.class);
   private final MockMvc mvc =
-      MockMvcBuilders.standaloneSetup(new SensorController(registerSensor, findSensors))
+      MockMvcBuilders.standaloneSetup(
+              new SensorController(sensorRegistrationService, sensorRetrievalService))
           .setControllerAdvice(new ProblemDetailExceptionHandler())
           .build();
 
   @Test
   void registerReturns201WithLocationAndTheSensor() throws Exception {
-    when(registerSensor.register(new NewSensor("Eyre Square", new Coordinates(53.274, -9.049))))
+    when(sensorRegistrationService.register(
+            new NewSensor("Eyre Square", new Coordinates(53.274, -9.049))))
         .thenReturn(EYRE_SQUARE);
 
     mvc.perform(
@@ -72,7 +75,7 @@ class SensorControllerTest {
             jsonPath("$.errors[*].field")
                 .value(containsInAnyOrder("name", "latitude", "longitude")));
 
-    verifyNoInteractions(registerSensor);
+    verifyNoInteractions(sensorRegistrationService);
   }
 
   @Test
@@ -84,12 +87,13 @@ class SensorControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.detail").value("Latitude must be between -90 and 90, was 91.0"));
 
-    verifyNoInteractions(registerSensor);
+    verifyNoInteractions(sensorRegistrationService);
   }
 
   @Test
   void registerReturns409ForADuplicateName() throws Exception {
-    when(registerSensor.register(any())).thenThrow(new DuplicateSensorNameException("Eyre Square"));
+    when(sensorRegistrationService.register(any()))
+        .thenThrow(new DuplicateSensorNameException("Eyre Square"));
 
     mvc.perform(
             post("/api/v1/sensors")
@@ -106,7 +110,7 @@ class SensorControllerTest {
     var salthill =
         new Sensor(
             new SensorId(2), "Salthill Promenade", new Coordinates(53.259, -9.078), CREATED_AT);
-    when(findSensors.all()).thenReturn(List.of(EYRE_SQUARE, salthill));
+    when(sensorRetrievalService.all()).thenReturn(List.of(EYRE_SQUARE, salthill));
 
     mvc.perform(get("/api/v1/sensors"))
         .andExpect(status().isOk())
@@ -117,7 +121,7 @@ class SensorControllerTest {
 
   @Test
   void getReturnsTheSensor() throws Exception {
-    when(findSensors.byId(new SensorId(1))).thenReturn(EYRE_SQUARE);
+    when(sensorRetrievalService.byId(new SensorId(1))).thenReturn(EYRE_SQUARE);
 
     mvc.perform(get("/api/v1/sensors/1"))
         .andExpect(status().isOk())
@@ -126,7 +130,7 @@ class SensorControllerTest {
 
   @Test
   void getReturns404ForAnUnknownSensor() throws Exception {
-    when(findSensors.byId(new SensorId(42)))
+    when(sensorRetrievalService.byId(new SensorId(42)))
         .thenThrow(new SensorNotFoundException(new SensorId(42)));
 
     mvc.perform(get("/api/v1/sensors/42"))
@@ -139,6 +143,6 @@ class SensorControllerTest {
     mvc.perform(get("/api/v1/sensors/0")).andExpect(status().isBadRequest());
     mvc.perform(get("/api/v1/sensors/abc")).andExpect(status().isBadRequest());
 
-    verifyNoInteractions(findSensors);
+    verifyNoInteractions(sensorRetrievalService);
   }
 }

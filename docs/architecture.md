@@ -39,7 +39,7 @@ Planting a wrong-way import fails the build, so there's no need for ArchUnit or 
 `POST /api/v1/sensors/{id}/readings`:
 
 1. `ReadingController` (`web`) checks the JSON shape and maps it to domain types.
-2. `IngestReadings` (`core`) checks the sensor exists, the values are in range and the time is within the configured limits: not too far ahead of server time, and not too old.
+2. `ReadingIngestionService` (`core`) checks the sensor exists, the values are in range and the time is within the configured limits: not too far ahead of server time, and not too old.
 3. `ReadingRepository` (a `core` interface) is implemented by `EvictingReadingRepository` (`persistence`). It calls `JdbcReadingRepository`, which batch-inserts the readings in one transaction, skips any already stored with the same value, and rolls back if one is stored with a different value. After the commit, it evicts the cached statistics the readings change.
 4. Domain exceptions become problem-detail responses in `ProblemDetailExceptionHandler`: validation errors 400, unknown sensor 404, duplicate sensor name or conflicting reading 409.
 
@@ -51,4 +51,4 @@ Planting a wrong-way import fails the build, so there's no need for ArchUnit or 
 
 ## Wiring
 
-Use cases in `core` are plain classes. `app/config/UseCaseConfiguration` creates them as beans and injects a `Clock`, so time-based rules can be tested with a fixed clock. It also gives `IngestReadings` its `IngestionLimits`, built from `IngestionProperties` (`copperfjord.ingestion.*`), so `core` never reads Spring configuration.
+Use cases in `core` are plain classes. `app/config/UseCaseConfiguration` creates them as beans and injects a `Clock`, so time-based rules can be tested with a fixed clock. It also gives `ReadingIngestionService` its `IngestionLimits`, built from `IngestionProperties` (`copperfjord.ingestion.*`), so `core` never reads Spring configuration.

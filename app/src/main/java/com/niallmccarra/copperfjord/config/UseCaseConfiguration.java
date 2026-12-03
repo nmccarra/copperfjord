@@ -3,10 +3,10 @@ package com.niallmccarra.copperfjord.config;
 import com.niallmccarra.copperfjord.repository.MetricStatisticsRepository;
 import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
-import com.niallmccarra.copperfjord.service.FindSensors;
-import com.niallmccarra.copperfjord.service.IngestReadings;
-import com.niallmccarra.copperfjord.service.QueryMetrics;
-import com.niallmccarra.copperfjord.service.RegisterSensor;
+import com.niallmccarra.copperfjord.service.MetricsQueryService;
+import com.niallmccarra.copperfjord.service.ReadingIngestionService;
+import com.niallmccarra.copperfjord.service.SensorRegistrationService;
+import com.niallmccarra.copperfjord.service.SensorRetrievalService;
 import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -21,28 +21,28 @@ import org.springframework.context.annotation.Configuration;
 class UseCaseConfiguration {
 
   @Bean
-  RegisterSensor registerSensor(SensorRepository sensors) {
-    return new RegisterSensor(sensors);
+  SensorRegistrationService sensorRegistrationService(SensorRepository sensors) {
+    return new SensorRegistrationService(sensors);
   }
 
   @Bean
-  FindSensors findSensors(SensorRepository sensors) {
-    return new FindSensors(sensors);
+  SensorRetrievalService sensorRetrievalService(SensorRepository sensors) {
+    return new SensorRetrievalService(sensors);
   }
 
   @Bean
-  IngestReadings ingestReadings(
+  ReadingIngestionService readingIngestionService(
       SensorRepository sensors,
       ReadingRepository readings,
       Clock clock,
       IngestionProperties properties) {
-    return new IngestReadings(sensors, readings, clock, properties.toLimits());
+    return new ReadingIngestionService(sensors, readings, clock, properties.toLimits());
   }
 
   @Bean
-  QueryMetrics queryMetrics(
+  MetricsQueryService metricsQueryService(
       SensorRepository sensors, MetricStatisticsRepository statistics, Clock clock) {
-    return new QueryMetrics(sensors, statistics, clock);
+    return new MetricsQueryService(sensors, statistics, clock);
   }
 
   /** UTC system time. Tests can replace it with a fixed clock. */

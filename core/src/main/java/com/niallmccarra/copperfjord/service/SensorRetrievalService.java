@@ -7,11 +7,11 @@ import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.util.List;
 
 /** Looks up registered sensors. */
-public class FindSensors {
+public class SensorRetrievalService {
 
   private final SensorRepository sensors;
 
-  public FindSensors(SensorRepository sensors) {
+  public SensorRetrievalService(SensorRepository sensors) {
     this.sensors = sensors;
   }
 

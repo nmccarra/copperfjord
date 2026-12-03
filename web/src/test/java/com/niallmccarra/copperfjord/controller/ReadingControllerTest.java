@@ -17,7 +17,7 @@ import com.niallmccarra.copperfjord.model.IngestResult;
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.ReadingConflict;
 import com.niallmccarra.copperfjord.model.SensorId;
-import com.niallmccarra.copperfjord.service.IngestReadings;
+import com.niallmccarra.copperfjord.service.ReadingIngestionService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -33,15 +33,16 @@ class ReadingControllerTest {
   private static final SensorId SENSOR = new SensorId(1);
   private static final Instant NOON = Instant.parse("2026-11-28T12:00:00Z");
 
-  private final IngestReadings ingestReadings = mock(IngestReadings.class);
+  private final ReadingIngestionService readingIngestionService =
+      mock(ReadingIngestionService.class);
   private final MockMvc mvc =
-      MockMvcBuilders.standaloneSetup(new ReadingController(ingestReadings))
+      MockMvcBuilders.standaloneSetup(new ReadingController(readingIngestionService))
           .setControllerAdvice(new ProblemDetailExceptionHandler())
           .build();
 
   @Test
   void ingestsAndReturns201WithASummary() throws Exception {
-    when(ingestReadings.ingest(
+    when(readingIngestionService.ingest(
             SENSOR, NOON, Map.of(MetricType.TEMPERATURE, 9.4, MetricType.WIND_SPEED, 22.0)))
         .thenReturn(new IngestResult(1, 1));
 
@@ -59,7 +60,8 @@ class ReadingControllerTest {
 
   @Test
   void returns200WhenEveryReadingWasAlreadyStored() throws Exception {
-    when(ingestReadings.ingest(eq(SENSOR), eq(NOON), any())).thenReturn(new IngestResult(0, 1));
+    when(readingIngestionService.ingest(eq(SENSOR), eq(NOON), any()))
+        .thenReturn(new IngestResult(0, 1));
 
     submit(
             "/api/v1/sensors/1/readings",
@@ -73,7 +75,8 @@ class ReadingControllerTest {
 
   @Test
   void convertsAnOffsetTimestampToTheSameInstant() throws Exception {
-    when(ingestReadings.ingest(eq(SENSOR), eq(NOON), any())).thenReturn(new IngestResult(1, 0));
+    when(readingIngestionService.ingest(eq(SENSOR), eq(NOON), any()))
+        .thenReturn(new IngestResult(1, 0));
 
     submit(
             "/api/v1/sensors/1/readings",
@@ -90,7 +93,7 @@ class ReadingControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors[*].field").value(hasItem("recordedAt")))
         .andExpect(jsonPath("$.errors[*].field").value(hasItem("metrics")));
-    verifyNoInteractions(ingestReadings);
+    verifyNoInteractions(readingIngestionService);
   }
 
   @Test
@@ -102,7 +105,7 @@ class ReadingControllerTest {
             """)
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors[0].field").value("metrics[temperature]"));
-    verifyNoInteractions(ingestReadings);
+    verifyNoInteractions(readingIngestionService);
   }
 
   @Test
@@ -115,7 +118,7 @@ class ReadingControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.title").value("Unreadable request body"))
         .andExpect(jsonPath("$.detail").value(containsString("timestamps include an offset")));
-    verifyNoInteractions(ingestReadings);
+    verifyNoInteractions(readingIngestionService);
   }
 
   @Test
@@ -130,7 +133,7 @@ class ReadingControllerTest {
             jsonPath("$.detail")
                 .value(
                     "Unknown metric 'pressure'; expected one of temperature, humidity, wind_speed"));
-    verifyNoInteractions(ingestReadings);
+    verifyNoInteractions(readingIngestionService);
   }
 
   @Test
@@ -142,12 +145,12 @@ class ReadingControllerTest {
             """)
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.detail").value("Metric 'TEMPERATURE' is given more than once"));
-    verifyNoInteractions(ingestReadings);
+    verifyNoInteractions(readingIngestionService);
   }
 
   @Test
   void returns404ForAnUnknownSensor() throws Exception {
-    when(ingestReadings.ingest(eq(new SensorId(42)), any(), any()))
+    when(readingIngestionService.ingest(eq(new SensorId(42)), any(), any()))
         .thenThrow(new SensorNotFoundException(new SensorId(42)));
 
     submit(
@@ -161,7 +164,7 @@ class ReadingControllerTest {
 
   @Test
   void returns409ListingEachConflict() throws Exception {
-    when(ingestReadings.ingest(eq(SENSOR), eq(NOON), any()))
+    when(readingIngestionService.ingest(eq(SENSOR), eq(NOON), any()))
         .thenThrow(
             new ConflictingReadingException(
                 List.of(new ReadingConflict(SENSOR, MetricType.TEMPERATURE, NOON, 9.4, 10.1))));

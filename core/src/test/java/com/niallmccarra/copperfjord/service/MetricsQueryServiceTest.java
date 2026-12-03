@@ -24,14 +24,14 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class QueryMetricsTest {
+class MetricsQueryServiceTest {
 
   private static final Instant NOW = Instant.parse("2026-11-28T12:00:00Z");
 
   private final InMemorySensorRepository sensors = new InMemorySensorRepository();
   private final RecordingStatistics statistics = new RecordingStatistics();
-  private final QueryMetrics queryMetrics =
-      new QueryMetrics(sensors, statistics, Clock.fixed(NOW, ZoneOffset.UTC));
+  private final MetricsQueryService metricsQueryService =
+      new MetricsQueryService(sensors, statistics, Clock.fixed(NOW, ZoneOffset.UTC));
 
   private SensorId eyreSquare;
 
@@ -47,7 +47,7 @@ class QueryMetricsTest {
     statistics.results = List.of(expected);
 
     var result =
-        queryMetrics.query(
+        metricsQueryService.query(
             Set.of(eyreSquare), Set.of(MetricType.TEMPERATURE), Statistic.AVG, from, NOW);
 
     assertThat(result.results()).containsExactly(expected);
@@ -65,14 +65,14 @@ class QueryMetricsTest {
   @Test
   void defaultsToTheLatestDayWhenNoRangeIsGiven() {
     var result =
-        queryMetrics.query(Set.of(), Set.of(MetricType.HUMIDITY), Statistic.MAX, null, null);
+        metricsQueryService.query(Set.of(), Set.of(MetricType.HUMIDITY), Statistic.MAX, null, null);
 
     assertThat(result.range()).isEqualTo(new DateRange(NOW.minus(Duration.ofDays(1)), NOW));
   }
 
   @Test
   void coversAllSensorsWhenNoneAreGiven() {
-    queryMetrics.query(Set.of(), Set.of(MetricType.HUMIDITY), Statistic.MAX, null, null);
+    metricsQueryService.query(Set.of(), Set.of(MetricType.HUMIDITY), Statistic.MAX, null, null);
 
     assertThat(statistics.queries.getFirst().allSensors()).isTrue();
   }
@@ -83,7 +83,7 @@ class QueryMetricsTest {
 
     assertThatExceptionOfType(SensorNotFoundException.class)
         .isThrownBy(() ->
-            queryMetrics.query(
+            metricsQueryService.query(
                 Set.of(eyreSquare, unknown),
                 Set.of(MetricType.TEMPERATURE),
                 Statistic.AVG,
@@ -97,7 +97,8 @@ class QueryMetricsTest {
   void rejectsAnInvalidRangeWithoutQuerying() {
     assertThatExceptionOfType(InvalidDateRangeException.class)
         .isThrownBy(() ->
-            queryMetrics.query(Set.of(), Set.of(MetricType.TEMPERATURE), Statistic.AVG, NOW, null));
+            metricsQueryService.query(
+                Set.of(), Set.of(MetricType.TEMPERATURE), Statistic.AVG, NOW, null));
     assertThat(statistics.queries).isEmpty();
   }
 

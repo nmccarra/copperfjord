@@ -6,11 +6,11 @@ import com.niallmccarra.copperfjord.model.Sensor;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
 
 /** Registers a new sensor so it can report readings. */
-public class RegisterSensor {
+public class SensorRegistrationService {
 
   private final SensorRepository sensors;
 
-  public RegisterSensor(SensorRepository sensors) {
+  public SensorRegistrationService(SensorRepository sensors) {
     this.sensors = sensors;
   }
 

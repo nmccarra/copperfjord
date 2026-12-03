@@ -19,13 +19,13 @@ import java.util.Set;
  * Answers "give me the {statistic} of {metrics} for {sensors} over {range}". The database computes
  * the statistic; this class applies the query rules.
  */
-public class QueryMetrics {
+public class MetricsQueryService {
 
   private final SensorRepository sensors;
   private final MetricStatisticsRepository statistics;
   private final Clock clock;
 
-  public QueryMetrics(
+  public MetricsQueryService(
       SensorRepository sensors, MetricStatisticsRepository statistics, Clock clock) {
     this.sensors = sensors;
     this.statistics = statistics;

@@ -3,8 +3,8 @@ package com.niallmccarra.copperfjord.controller;
 import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.NewSensor;
 import com.niallmccarra.copperfjord.model.SensorId;
-import com.niallmccarra.copperfjord.service.FindSensors;
-import com.niallmccarra.copperfjord.service.RegisterSensor;
+import com.niallmccarra.copperfjord.service.SensorRegistrationService;
+import com.niallmccarra.copperfjord.service.SensorRetrievalService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -21,19 +21,21 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping("/api/v1/sensors")
 class SensorController {
 
-  private final RegisterSensor registerSensor;
-  private final FindSensors findSensors;
+  private final SensorRegistrationService sensorRegistrationService;
+  private final SensorRetrievalService sensorRetrievalService;
 
-  SensorController(RegisterSensor registerSensor, FindSensors findSensors) {
-    this.registerSensor = registerSensor;
-    this.findSensors = findSensors;
+  SensorController(
+      SensorRegistrationService sensorRegistrationService,
+      SensorRetrievalService sensorRetrievalService) {
+    this.sensorRegistrationService = sensorRegistrationService;
+    this.sensorRetrievalService = sensorRetrievalService;
   }
 
   /** Registers a sensor: 201 Created with a Location header pointing at the new sensor. */
   @PostMapping
   ResponseEntity<SensorResponse> register(@Valid @RequestBody RegisterSensorRequest request) {
     var sensor =
-        registerSensor.register(
+        sensorRegistrationService.register(
             new NewSensor(
                 request.name(), new Coordinates(request.latitude(), request.longitude())));
     var location =
@@ -46,11 +48,11 @@ class SensorController {
 
   @GetMapping
   List<SensorResponse> list() {
-    return findSensors.all().stream().map(SensorResponse::from).toList();
+    return sensorRetrievalService.all().stream().map(SensorResponse::from).toList();
   }
 
   @GetMapping("/{id}")
   SensorResponse get(@PathVariable long id) {
-    return SensorResponse.from(findSensors.byId(new SensorId(id)));
+    return SensorResponse.from(sensorRetrievalService.byId(new SensorId(id)));
   }
 }
