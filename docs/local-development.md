@@ -29,7 +29,9 @@ docker compose --profile app up --build                                   # empt
 SPRING_PROFILES_ACTIVE=fixtures docker compose --profile app up --build   # with demo data
 ```
 
-This builds the API image from the [`Dockerfile`](../Dockerfile) and runs it next to Postgres, in separate containers. The `app` service is behind a Compose profile, so `./gradlew bootRun` and a plain `docker compose up` still start only Postgres. Run one or the other: both use port 8080.
+This builds the API image from the [`Dockerfile`](../Dockerfile) and runs it next to Postgres, in separate containers. It also builds the [map frontend](https://github.com/nmccarra/copperfjord-spa) straight from its repository and serves it at [localhost:3000](http://localhost:3000), with nginx proxying `/api` to the API. The `app` and `spa` services are behind a Compose profile, so `./gradlew bootRun` and a plain `docker compose up` still start only Postgres. Run one or the other: both use port 8080.
+
+To build a local checkout of the frontend instead of its `main` branch, point Compose at it: `COPPERFJORD_SPA_CONTEXT=../copperfjord-spa`.
 
 The Dockerfile has two stages:
 - **Build:** Corretto 25 builds the jar with the Gradle wrapper. The Gradle download, `buildSrc` and dependencies are cached in their own layer, so a code change only recompiles. Tests aren't run here; CI runs them.

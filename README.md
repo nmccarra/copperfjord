@@ -26,11 +26,13 @@ curl -s -X POST localhost:8080/api/v1/sensors -H 'X-API-Key: local-dev-api-key' 
   -H 'Content-Type: application/json' -d '{"name": "Spanish Arch", "latitude": 53.270, "longitude": -9.054}'
 ```
 
-With only Docker installed, build and run the API and Postgres in containers instead:
+With only Docker installed, build and run the API, Postgres and the [map frontend](https://github.com/nmccarra/copperfjord-spa) in containers instead:
 
 ```sh
 SPRING_PROFILES_ACTIVE=fixtures docker compose --profile app up --build
 ```
+
+The API is then on [localhost:8080](http://localhost:8080/swagger-ui.html) and the map of Galway on [localhost:3000](http://localhost:3000).
 
 `./gradlew build` runs the formatter, static analysis and all tests. See [local development](docs/local-development.md) for more, including a Testcontainers setting needed with Colima.
 
