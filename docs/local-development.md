@@ -49,15 +49,7 @@ To start again from empty: `docker compose down -v`.
 
 ### Calling the API locally: use `local-dev-api-key`
 
-Reads need no key. **Writes need an API key, and locally it's `local-dev-api-key`**, sent in the `X-API-Key` header. `bootRun`, `bootTestRun` and the Compose `app` service all set it, so there's nothing to configure:
-
-```sh
-curl -s localhost:8080/api/v1/sensors                         # a read: no key
-
-curl -s -X POST localhost:8080/api/v1/sensors \
-  -H 'X-API-Key: local-dev-api-key' -H 'Content-Type: application/json' \
-  -d '{"name": "Spanish Arch", "latitude": 53.270, "longitude": -9.054}'
-```
+Reads need no key. **Writes need an API key, and locally it's `local-dev-api-key`**, sent in the `X-API-Key` header. `bootRun`, `bootTestRun` and the Compose `app` service all set it, so there's nothing to configure. [`requests.http`](../requests.http) sends it with every write, and has an example of every endpoint and error response to run from IntelliJ IDEA or VS Code (with the REST Client extension).
 
 Without the header, a write gets `401`. In [Swagger UI](http://localhost:8080/swagger-ui.html), click **Authorize** and enter `local-dev-api-key` before trying a write.
 

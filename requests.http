@@ -1,0 +1,155 @@
+# Example requests for every copperfjord endpoint and error response.
+#
+# Run them from IntelliJ IDEA (click the arrow beside a request) or VS Code with the REST Client
+# extension (click "Send Request"). Start the API with the demo data first:
+#   ./gradlew bootRun --args='--spring.profiles.active=fixtures'
+# or, with only Docker:
+#   SPRING_PROFILES_ACTIVE=fixtures docker compose --profile app up --build
+#
+# Sensor 1 is Eyre Square, one of the demo sensors. The demo data covers the 60 days before the
+# app first started, so if a date range below returns no results, move it into that window.
+# Expected statuses are in each request's title.
+
+@host = http://localhost:8080
+@apiKey = local-dev-api-key
+@sensorId = 1
+
+
+### Sensors: register a sensor (201; 409 if run again, as the name is taken)
+POST {{host}}/api/v1/sensors
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"name": "Spanish Arch", "latitude": 53.270, "longitude": -9.054}
+
+### Sensors: list all (200)
+GET {{host}}/api/v1/sensors
+
+### Sensors: get one (200)
+GET {{host}}/api/v1/sensors/{{sensorId}}
+
+### Sensors: unknown ID (404)
+GET {{host}}/api/v1/sensors/999999
+
+### Sensors: duplicate name (409)
+POST {{host}}/api/v1/sensors
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"name": "Eyre Square", "latitude": 53.274, "longitude": -9.049}
+
+### Sensors: latitude out of range (400)
+POST {{host}}/api/v1/sensors
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"name": "North Pole", "latitude": 91, "longitude": 0}
+
+### Sensors: no API key (401)
+POST {{host}}/api/v1/sensors
+Content-Type: application/json
+
+{"name": "Keyless", "latitude": 53.27, "longitude": -9.05}
+
+
+# Readings use a time with seconds, so they never land on a demo reading (every 15 minutes).
+
+### Readings: submit readings for one moment (201; 200 if run again)
+POST {{host}}/api/v1/sensors/{{sensorId}}/readings
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"recordedAt": "2026-11-29T20:00:07Z", "metrics": {"temperature": 8.4, "humidity": 91, "wind_speed": 22}}
+
+### Readings: the same readings again, as a sensor retrying (200, inserted 0, duplicates 3)
+POST {{host}}/api/v1/sensors/{{sensorId}}/readings
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"recordedAt": "2026-11-29T20:00:07Z", "metrics": {"temperature": 8.4, "humidity": 91, "wind_speed": 22}}
+
+### Readings: a different value for a stored reading (409, lists the conflict, stores nothing)
+POST {{host}}/api/v1/sensors/{{sensorId}}/readings
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"recordedAt": "2026-11-29T20:00:07Z", "metrics": {"temperature": 9.9}}
+
+### Readings: value out of range (400)
+POST {{host}}/api/v1/sensors/{{sensorId}}/readings
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"recordedAt": "2026-11-29T20:15:07Z", "metrics": {"humidity": 140}}
+
+### Readings: unknown metric (400)
+POST {{host}}/api/v1/sensors/{{sensorId}}/readings
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"recordedAt": "2026-11-29T20:15:07Z", "metrics": {"pressure": 1013}}
+
+### Readings: time in the future (400)
+POST {{host}}/api/v1/sensors/{{sensorId}}/readings
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"recordedAt": "2099-01-01T00:00:00Z", "metrics": {"temperature": 8.4}}
+
+### Readings: time without an offset (400)
+POST {{host}}/api/v1/sensors/{{sensorId}}/readings
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"recordedAt": "2026-11-29T20:15:07", "metrics": {"temperature": 8.4}}
+
+### Readings: unknown sensor (404)
+POST {{host}}/api/v1/sensors/999999/readings
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{"recordedAt": "2026-11-29T20:15:07Z", "metrics": {"temperature": 8.4}}
+
+### Readings: no API key (401)
+POST {{host}}/api/v1/sensors/{{sensorId}}/readings
+Content-Type: application/json
+
+{"recordedAt": "2026-11-29T20:15:07Z", "metrics": {"temperature": 8.4}}
+
+
+### Metrics: latest data, the last 24 hours, average by default, every sensor (200)
+GET {{host}}/api/v1/metrics/query?metrics=temperature,humidity
+
+### Metrics: minimum over a week for two sensors (200)
+GET {{host}}/api/v1/metrics/query?sensorIds=1,2&metrics=temperature&statistic=min&from=2026-11-24T00:00:00Z&to=2026-12-01T00:00:00Z
+
+### Metrics: maximum over a week for two sensors (200)
+GET {{host}}/api/v1/metrics/query?sensorIds=1,2&metrics=wind_speed&statistic=max&from=2026-11-24T00:00:00Z&to=2026-12-01T00:00:00Z
+
+### Metrics: average of every metric over a week (200)
+GET {{host}}/api/v1/metrics/query?sensorIds=1&metrics=temperature,humidity,wind_speed&statistic=avg&from=2026-11-24T00:00:00Z&to=2026-12-01T00:00:00Z
+
+### Metrics: unknown statistic (400)
+GET {{host}}/api/v1/metrics/query?metrics=temperature&statistic=median
+
+### Metrics: unknown metric (400)
+GET {{host}}/api/v1/metrics/query?metrics=pressure
+
+### Metrics: range longer than 31 days (400)
+GET {{host}}/api/v1/metrics/query?metrics=temperature&from=2026-10-01T00:00:00Z&to=2026-11-15T00:00:00Z
+
+### Metrics: from without to (400)
+GET {{host}}/api/v1/metrics/query?metrics=temperature&from=2026-11-24T00:00:00Z
+
+### Metrics: unknown sensor (404)
+GET {{host}}/api/v1/metrics/query?sensorIds=999999&metrics=temperature
+
+
+### Health: liveness, for the ECS container health check (200)
+GET {{host}}/actuator/health/liveness
+
+### Health: everything, including the database (200)
+GET {{host}}/actuator/health
+
+### OpenAPI spec (200)
+GET {{host}}/v3/api-docs

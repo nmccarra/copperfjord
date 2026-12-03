@@ -2,6 +2,8 @@
 
 All paths are under `/api/v1`. Requests and responses are JSON. Writes need an API key: see [authentication](#authentication).
 
+To try any request below, use [`requests.http`](../requests.http) at the repository root. It has every endpoint and error response, ready to run from IntelliJ IDEA or VS Code (with the REST Client extension), and sends the local API key.
+
 ## OpenAPI and Swagger UI
 
 With the app running:
@@ -48,12 +50,14 @@ In Swagger UI, use **Authorize** to set the key before trying a write. See [API 
 
 ## Sensors
 
-Register a sensor:
+Register a sensor with `POST /sensors`:
 
-```sh
-curl -s -X POST localhost:8080/api/v1/sensors -H 'X-API-Key: local-dev-api-key' -H 'Content-Type: application/json' \
-  -d '{"name": "Spanish Arch", "latitude": 53.270, "longitude": -9.054}'
+```json
+{"name": "Spanish Arch", "latitude": 53.270, "longitude": -9.054}
 ```
+
+Response:
+
 ```json
 {"id": 8, "name": "Spanish Arch", "latitude": 53.27, "longitude": -9.054, "createdAt": "2026-11-29T20:10:00Z"}
 ```
@@ -64,12 +68,14 @@ Returns `201` with a `Location` header. Names must be unique (`409` otherwise). 
 
 ## Readings
 
-Submit the readings a sensor took at one moment, one value per metric:
+Submit the readings a sensor took at one moment, one value per metric, with `POST /sensors/{id}/readings`:
 
-```sh
-curl -s -X POST localhost:8080/api/v1/sensors/8/readings -H 'X-API-Key: local-dev-api-key' -H 'Content-Type: application/json' \
-  -d '{"recordedAt": "2026-11-29T20:00:00Z", "metrics": {"temperature": 8.4, "humidity": 91, "wind_speed": 22}}'
+```json
+{"recordedAt": "2026-11-29T20:00:00Z", "metrics": {"temperature": 8.4, "humidity": 91, "wind_speed": 22}}
 ```
+
+Response:
+
 ```json
 {"sensorId": 8, "recordedAt": "2026-11-29T20:00:00Z", "inserted": 3, "duplicates": 0}
 ```
@@ -91,9 +97,8 @@ An unknown sensor gives `404`. Both `POST`s give `401` without a valid API key.
 | `sensorIds` | No | Comma-separated IDs. All sensors if left out |
 | `from`, `to` | No | ISO-8601 with offset. Together or not at all. 1 to 31 days. The last 24 hours if left out |
 
-```sh
-curl -s 'localhost:8080/api/v1/metrics/query?sensorIds=1,2&metrics=temperature&statistic=max&from=2026-11-01T00:00:00Z&to=2026-11-08T00:00:00Z'
-```
+For example, `GET /metrics/query?sensorIds=1,2&metrics=temperature&statistic=max&from=2026-11-01T00:00:00Z&to=2026-11-08T00:00:00Z` returns:
+
 ```json
 {
   "statistic": "max",
