@@ -11,13 +11,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.niallmccarra.copperfjord.model.MetricReading;
+import com.niallmccarra.copperfjord.model.IngestResult;
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.SensorId;
 import com.niallmccarra.copperfjord.model.SensorNotFoundException;
 import com.niallmccarra.copperfjord.service.IngestReadings;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -41,10 +40,7 @@ class ReadingControllerTest {
   void ingestsAndReturns201WithASummary() throws Exception {
     when(ingestReadings.ingest(
             SENSOR, NOON, Map.of(MetricType.TEMPERATURE, 9.4, MetricType.WIND_SPEED, 22.0)))
-        .thenReturn(
-            List.of(
-                new MetricReading(SENSOR, MetricType.TEMPERATURE, 9.4, NOON),
-                new MetricReading(SENSOR, MetricType.WIND_SPEED, 22.0, NOON)));
+        .thenReturn(new IngestResult(1, 1));
 
     submit(
             "/api/v1/sensors/1/readings",
@@ -54,12 +50,27 @@ class ReadingControllerTest {
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.sensorId").value(1))
         .andExpect(jsonPath("$.recordedAt").value("2026-11-28T12:00:00Z"))
-        .andExpect(jsonPath("$.stored").value(2));
+        .andExpect(jsonPath("$.inserted").value(1))
+        .andExpect(jsonPath("$.duplicates").value(1));
+  }
+
+  @Test
+  void returns200WhenEveryReadingWasAlreadyStored() throws Exception {
+    when(ingestReadings.ingest(eq(SENSOR), eq(NOON), any())).thenReturn(new IngestResult(0, 1));
+
+    submit(
+            "/api/v1/sensors/1/readings",
+            """
+            {"recordedAt": "2026-11-28T12:00:00Z", "metrics": {"temperature": 9.4}}
+            """)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.inserted").value(0))
+        .andExpect(jsonPath("$.duplicates").value(1));
   }
 
   @Test
   void convertsAnOffsetTimestampToTheSameInstant() throws Exception {
-    when(ingestReadings.ingest(eq(SENSOR), eq(NOON), any())).thenReturn(List.of());
+    when(ingestReadings.ingest(eq(SENSOR), eq(NOON), any())).thenReturn(new IngestResult(1, 0));
 
     submit(
             "/api/v1/sensors/1/readings",

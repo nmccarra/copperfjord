@@ -24,8 +24,9 @@ class EvictingReadingRepository implements ReadingRepository {
   }
 
   @Override
-  public void addAll(List<MetricReading> readings) {
-    delegate.addAll(readings);
+  public int addAll(List<MetricReading> readings) {
+    int inserted = delegate.addAll(readings);
     cache.evictAfterCommit(readings);
+    return inserted;
   }
 }

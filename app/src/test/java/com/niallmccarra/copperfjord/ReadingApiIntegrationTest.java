@@ -54,7 +54,8 @@ class ReadingApiIntegrationTest {
             "2026-11-28T12:00:00Z",
             "{\"temperature\": 9.4, \"humidity\": 82, \"wind_speed\": 22}")
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.stored").value(3));
+        .andExpect(jsonPath("$.inserted").value(3))
+        .andExpect(jsonPath("$.duplicates").value(0));
 
     var rows =
         jdbc.queryForList(
@@ -66,13 +67,27 @@ class ReadingApiIntegrationTest {
   }
 
   @Test
-  void aRetriedSubmissionStoresEachReadingOnce() throws Exception {
+  void aRetriedSubmissionStoresEachReadingOnceAndReturns200() throws Exception {
     var metrics = "{\"temperature\": 9.4, \"humidity\": 82}";
     submit(sensorId, "2026-11-28T12:00:00Z", metrics).andExpect(status().isCreated());
 
     submit(sensorId, "2026-11-28T12:00:00Z", metrics)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.inserted").value(0))
+        .andExpect(jsonPath("$.duplicates").value(2));
+
+    assertThat(countReadings()).isEqualTo(2);
+  }
+
+  @Test
+  void aPartlyRepeatedSubmissionStoresOnlyTheNewReadings() throws Exception {
+    submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 9.4}")
+        .andExpect(status().isCreated());
+
+    submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 9.4, \"humidity\": 82}")
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.stored").value(2));
+        .andExpect(jsonPath("$.inserted").value(1))
+        .andExpect(jsonPath("$.duplicates").value(1));
 
     assertThat(countReadings()).isEqualTo(2);
   }

@@ -94,7 +94,12 @@ class OpenApiConfiguration {
 
       operation(openApi, "/api/v1/sensors/{sensorId}/readings", PathItem::getPost)
           .tag("Readings", "Submit the readings a sensor took at one moment")
-          .description("All readings are stored or none are.")
+          .description(
+              "All readings are stored or none are. A reading already stored for the same sensor,"
+                  + " metric and time is counted in `duplicates`, not stored again, so retries are"
+                  + " safe.")
+          .createdOrOk(
+              "At least one reading was stored", "Every reading was already stored (a retry)")
           .requiresApiKey()
           .problem(
               "400",
@@ -165,6 +170,22 @@ class OpenApiConfiguration {
       created.addHeaderObject(
           header, new Header().description(headerDescription).schema(new StringSchema()));
       responses.addApiResponse("201", created);
+      return this;
+    }
+
+    /**
+     * Documents a 201 beside the generated 200, with the same body, for endpoints that return
+     * either: 201 when something was created, 200 when nothing new was.
+     */
+    OperationDocs createdOrOk(String createdDescription, String okDescription) {
+      var responses = operation.getResponses();
+      var ok = responses.get("200");
+      if (ok == null) {
+        throw new IllegalStateException("No 200 response to document");
+      }
+      responses.addApiResponse(
+          "201", new ApiResponse().description(createdDescription).content(ok.getContent()));
+      ok.description(okDescription);
       return this;
     }
 
