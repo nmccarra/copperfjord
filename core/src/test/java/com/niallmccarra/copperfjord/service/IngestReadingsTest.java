@@ -3,6 +3,7 @@ package com.niallmccarra.copperfjord.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.niallmccarra.copperfjord.model.ConflictingReadingException;
 import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.IngestResult;
 import com.niallmccarra.copperfjord.model.InvalidReadingException;
@@ -69,6 +70,18 @@ class IngestReadingsTest {
 
     assertThat(result).isEqualTo(new IngestResult(0, 1));
     assertThat(result.anyInserted()).isFalse();
+  }
+
+  @Test
+  void rejectsADifferentValueForAStoredReadingAndStoresNothingElse() {
+    ingestReadings.ingest(sensorId, NOW, Map.of(MetricType.TEMPERATURE, 9.4));
+
+    assertThatExceptionOfType(ConflictingReadingException.class)
+        .isThrownBy(() ->
+            ingestReadings.ingest(
+                sensorId, NOW, Map.of(MetricType.TEMPERATURE, 10.1, MetricType.HUMIDITY, 82.0)));
+    assertThat(readings.stored())
+        .containsExactly(new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOW));
   }
 
   @Test

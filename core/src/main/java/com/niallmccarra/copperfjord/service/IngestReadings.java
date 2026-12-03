@@ -1,5 +1,6 @@
 package com.niallmccarra.copperfjord.service;
 
+import com.niallmccarra.copperfjord.model.ConflictingReadingException;
 import com.niallmccarra.copperfjord.model.IngestResult;
 import com.niallmccarra.copperfjord.model.InvalidReadingException;
 import com.niallmccarra.copperfjord.model.MetricReading;
@@ -41,6 +42,8 @@ public class IngestReadings {
    * @throws SensorNotFoundException if the sensor isn't registered
    * @throws InvalidReadingException if there are no metrics, the time is in the future, or a value
    *     is outside its metric's valid range
+   * @throws ConflictingReadingException if a metric is already stored for this sensor and time with
+   *     a different value; then nothing is stored
    */
   public IngestResult ingest(
       SensorId sensorId, Instant recordedAt, Map<MetricType, Double> metrics) {

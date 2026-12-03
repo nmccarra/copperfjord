@@ -85,6 +85,9 @@ class OpenApiIntegrationTest {
             jsonPath(
                     "$.paths['/api/v1/sensors/{sensorId}/readings'].post.responses['200'].content['application/json']")
                 .exists())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/sensors/{sensorId}/readings'].post.responses['409']")
+                .exists())
         .andExpect(jsonPath("$.paths['/api/v1/metrics/query'].get.responses['400']").exists())
         .andExpect(jsonPath("$.components.schemas.ProblemDetail.properties.detail").exists())
         .andExpect(

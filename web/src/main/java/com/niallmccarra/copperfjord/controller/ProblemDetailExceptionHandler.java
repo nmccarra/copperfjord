@@ -1,5 +1,6 @@
 package com.niallmccarra.copperfjord.controller;
 
+import com.niallmccarra.copperfjord.model.ConflictingReadingException;
 import com.niallmccarra.copperfjord.model.DomainValidationException;
 import com.niallmccarra.copperfjord.model.DuplicateSensorNameException;
 import com.niallmccarra.copperfjord.model.SensorNotFoundException;
@@ -58,6 +59,26 @@ class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
     var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     problem.setTitle("Sensor already exists");
     problem.setProperty("name", exception.name());
+    return withInstance(problem, request);
+  }
+
+  /** Lists each conflicting reading, so the sensor's owner can see what differs. */
+  @ExceptionHandler(ConflictingReadingException.class)
+  ProblemDetail handleConflictingReading(
+      ConflictingReadingException exception, HttpServletRequest request) {
+    var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    problem.setTitle("Reading already stored with a different value");
+    problem.setProperty(
+        "conflicts",
+        exception.conflicts().stream()
+            .map(conflict ->
+                Map.of(
+                    "sensorId", conflict.sensorId().value(),
+                    "metric", conflict.metric().apiName(),
+                    "recordedAt", conflict.recordedAt().toString(),
+                    "storedValue", conflict.storedValue(),
+                    "sentValue", conflict.sentValue()))
+            .toList());
     return withInstance(problem, request);
   }
 

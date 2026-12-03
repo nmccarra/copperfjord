@@ -74,7 +74,7 @@ curl -s -X POST localhost:8080/api/v1/sensors/8/readings -H 'X-API-Key: local-de
 {"sensorId": 8, "recordedAt": "2026-11-29T20:00:00Z", "inserted": 3, "duplicates": 0}
 ```
 
-Returns `201`. All readings are stored or none are. Sending the same readings again is safe, for example when a sensor retries after a network error: a metric already stored for that sensor and time isn't stored again, and is counted in `duplicates`. If every reading was already stored, the response is `200` with `inserted: 0`. The first value stored wins. Rejected with `400` if:
+Returns `201`. All readings are stored or none are. Sending the same readings again is safe, for example when a sensor retries after a network error: a metric already stored for that sensor and time isn't stored again, and is counted in `duplicates`. If every reading was already stored, the response is `200` with `inserted: 0`. A different value for a metric already stored for that sensor and time is rejected with `409`, and nothing from the request is stored. Rejected with `400` if:
 - `recordedAt` has no offset, or is more than a minute in the future;
 - a metric name is unknown, or a value is outside its range (temperature −60 to 60 °C, humidity 0 to 100 %, wind speed 0 to 400 km/h).
 
@@ -121,11 +121,11 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details:
 }
 ```
 
-A `404` also includes `sensorId`, and a `409` includes `name`.
+A `404` also includes `sensorId`. A `409` for a sensor includes `name`, and one for readings includes `conflicts`, each with `sensorId`, `metric`, `recordedAt`, `storedValue` and `sentValue`.
 
 | Status | When |
 |---|---|
 | `400` | Malformed JSON, missing fields, or a domain rule broken |
 | `404` | Unknown sensor |
-| `409` | Duplicate sensor name |
+| `409` | Duplicate sensor name, or a reading already stored with a different value |
 | `500` | Unexpected error, with no internal details exposed |
