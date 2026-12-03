@@ -52,9 +52,8 @@ Content-Type: application/json
 {"name": "Keyless", "latitude": 53.27, "longitude": -9.05}
 
 
-# Readings use a time with seconds, so they never land on a demo reading (every 15 minutes).
-
 ### Readings: submit readings for one moment (201; 200 if run again)
+# Readings use a time with seconds, so they never land on a demo reading (every 15 minutes).
 POST {{host}}/api/v1/sensors/{{sensorId}}/readings
 X-API-Key: {{apiKey}}
 Content-Type: application/json
