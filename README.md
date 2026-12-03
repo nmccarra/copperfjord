@@ -60,21 +60,3 @@ The `POST` endpoints need an API key in the `X-API-Key` header; reads don't. Err
 | Security | [Spring Security (API keys), CodeQL, Dependabot, secret scanning with push protection](docs/security.md) |
 | Persistence | [PostgreSQL 18, Flyway, Spring Data JPA, JDBC, Caffeine](docs/persistence.md) |
 | Local development and testing | [Docker Compose, Testcontainers, JUnit 5, AssertJ](docs/local-development.md) |
-
-The linked pages cover why the tool was chosen and how it's wired in.
-
-## Assumptions
-
-Where the brief was open:
-
-- **"Latest data"** means the 24 hours before the request when no range is given.
-- **Range:** `from` is inclusive and `to` exclusive. It must cover 1 to 31 days, and both must be given together.
-- **Results are per sensor and metric.** Leaving out `sensorIds` means all sensors. Combinations with no readings in the range are omitted.
-- **The statistic defaults to `avg`.**
-- **Metrics** are temperature (°C, −60 to 60), humidity (%, 0 to 100) and wind speed (km/h, 0 to 400). Values outside these ranges are rejected as sensor faults.
-- **Timestamps** must include an offset and are stored in UTC. Readings more than 5 minutes ahead of server time, or more than 7 days old, are rejected. Both limits are configurable (`copperfjord.ingestion.max-clock-skew` and `max-reading-age`).
-- **Repeated readings:** the same value again for a sensor, metric and time is a retry and isn't stored twice. A different value is rejected with `409`.
-
-## Not done yet
-
-No authentication or pagination, and no deployment. These are tracked as issues on the [project board](https://github.com/users/nmccarra/projects/6).

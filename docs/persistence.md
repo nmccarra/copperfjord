@@ -54,16 +54,6 @@ Conventions:
 - **All timestamps are `timestamptz`**, stored and read as UTC.
 - **No lazy loading outside the service layer** (`open-in-view=false`).
 
-## Alternatives not chosen
-
-- **DynamoDB:** no server-side aggregation, so statistics would have to be computed in application code or by a Streams and Lambda rollup pipeline.
-- **MySQL:** would work, but Postgres has better time-series options.
-- **H2 for tests:** its SQL dialect differs from Postgres, which hides bugs. Tests use a real Postgres instead.
-- **Liquibase:** XML or YAML changelogs add ceremony that plain SQL migrations don't need.
-- **Hibernate `ddl-auto=update`:** no versioned history of schema changes, and it can't express every change safely.
-- **JPA for everything:** slow bulk inserts, and aggregate queries are awkward in JPQL.
-- **jOOQ:** type-safe SQL that suits aggregates well, but adds code generation for a small schema.
-
 ## Useful commands and links
 
 ```sh
