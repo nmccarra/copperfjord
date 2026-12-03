@@ -1,4 +1,4 @@
-# Local Postgres, and the API behind the "app" profile.
+# Local Postgres, and the API and the SPA behind the "app" profile.
 # Spring Boot's Docker Compose support starts Postgres on `./gradlew bootRun` and connects to it
 # automatically; run `docker compose up -d` to start it on its own.
 services:
@@ -35,3 +35,16 @@ services:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
     ports:
       - "8080:8080"
+
+  # The map frontend (github.com/nmccarra/copperfjord-spa), built straight from its repository, at
+  # http://localhost:3000. nginx serves it and proxies /api to the app service, so there's no CORS.
+  # To build a local checkout instead: COPPERFJORD_SPA_CONTEXT=../copperfjord-spa docker compose ...
+  spa:
+    profiles: [app]
+    build: ${COPPERFJORD_SPA_CONTEXT:-https://github.com/nmccarra/copperfjord-spa.git#main}
+    depends_on:
+      - app
+    environment:
+      COPPERFJORD_API_URL: http://app:8080
+    ports:
+      - "3000:80"
