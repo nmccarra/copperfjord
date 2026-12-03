@@ -44,7 +44,7 @@ Planting a wrong-way import fails the build, so there's no need for ArchUnit or 
 ## Persistence choices
 
 - **Sensors use Spring Data JPA:** simple entity CRUD.
-- **Readings and statistics use JDBC:** batch inserts and a single aggregate query ([`metric-statistics.sql`](../persistence/src/main/resources/sql/metric-statistics.sql)) that computes min, max, sum and average in one pass.
+- **Readings and statistics use JDBC:** batch inserts and a single aggregate query ([`metric-statistics.sql`](../persistence/src/main/resources/sql/metric-statistics.sql)) that computes min, max and average in one pass.
 - **Flyway owns the schema.** Hibernate only validates that the entities match it.
 
 ## Wiring

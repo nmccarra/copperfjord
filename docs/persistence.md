@@ -9,7 +9,7 @@
 
 ## Why it was chosen
 
-- **Postgres computes MIN, MAX, SUM and AVG in SQL**, so a 31-day query returns one row per sensor and metric instead of loading raw readings into memory. It stores `timestamptz` natively and has a clear path to partitioning or TimescaleDB as data grows.
+- **Postgres computes MIN, MAX and AVG in SQL**, so a 31-day query returns one row per sensor and metric instead of loading raw readings into memory. It stores `timestamptz` natively and has a clear path to partitioning or TimescaleDB as data grows.
 - **Flyway** keeps the schema in plain, versioned SQL files that are reviewed like code, and every environment gets the same schema in the same order.
 - **JPA for sensors:** simple entity CRUD, where Spring Data saves the boilerplate.
 - **JDBC for readings and statistics:** Hibernate can't batch inserts into a table with database-generated IDs, and the statistics query is clearer as SQL than as JPQL or the Criteria API.

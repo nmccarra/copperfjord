@@ -138,7 +138,17 @@ class MetricsControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(
             jsonPath("$.detail")
-                .value("Unknown statistic 'median'; expected one of min, max, sum, avg"));
+                .value("Unknown statistic 'median'; expected one of min, max, avg"));
+    verifyNoInteractions(queryMetrics);
+  }
+
+  @Test
+  void rejectsSum() throws Exception {
+    mvc.perform(
+            get("/api/v1/metrics/query").param("metrics", "temperature").param("statistic", "sum"))
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            jsonPath("$.detail").value("Unknown statistic 'sum'; expected one of min, max, avg"));
     verifyNoInteractions(queryMetrics);
   }
 

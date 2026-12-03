@@ -87,7 +87,7 @@ An unknown sensor gives `404`. Both `POST`s give `401` without a valid API key.
 | Parameter | Required | Meaning |
 |---|---|---|
 | `metrics` | Yes | Comma-separated: `temperature`, `humidity`, `wind_speed` |
-| `statistic` | No | `min`, `max`, `sum` or `avg` (default) |
+| `statistic` | No | `min`, `max` or `avg` (default) |
 | `sensorIds` | No | Comma-separated IDs. All sensors if left out |
 | `from`, `to` | No | ISO-8601 with offset. Together or not at all. 1 to 31 days. The last 24 hours if left out |
 

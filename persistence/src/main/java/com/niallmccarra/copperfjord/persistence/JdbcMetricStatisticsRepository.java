@@ -68,10 +68,7 @@ class JdbcMetricStatisticsRepository implements MetricStatisticsRepository {
                 row.getLong("readings")));
   }
 
-  /**
-   * The result column holding the requested statistic: {@code min}, {@code max}, {@code sum} or
-   * {@code avg}.
-   */
+  /** The result column holding the requested statistic: {@code min}, {@code max} or {@code avg}. */
   private static String column(Statistic statistic) {
     return statistic.name().toLowerCase(Locale.ROOT);
   }

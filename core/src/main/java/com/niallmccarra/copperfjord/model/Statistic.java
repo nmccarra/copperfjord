@@ -8,7 +8,6 @@ import java.util.stream.Collectors;
 public enum Statistic {
   MIN,
   MAX,
-  SUM,
   AVG;
 
   /** The name clients use for this statistic, for example {@code avg}. */

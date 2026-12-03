@@ -14,7 +14,6 @@ SELECT sensor_id,
        metric_type,
        MIN(value) AS min,
        MAX(value) AS max,
-       SUM(value) AS sum,
        AVG(value) AS avg,
        COUNT(*)   AS readings
 FROM metric_reading
