@@ -1,5 +1,6 @@
 package com.niallmccarra.copperfjord.model;
 
+import com.niallmccarra.copperfjord.exceptions.InvalidDateRangeException;
 import java.time.Duration;
 import java.time.Instant;
 

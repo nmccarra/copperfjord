@@ -1,6 +1,6 @@
 package com.niallmccarra.copperfjord.persistence;
 
-import com.niallmccarra.copperfjord.model.ConflictingReadingException;
+import com.niallmccarra.copperfjord.exceptions.ConflictingReadingException;
 import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.ReadingConflict;

@@ -3,8 +3,8 @@ package com.niallmccarra.copperfjord.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.niallmccarra.copperfjord.exceptions.DuplicateSensorNameException;
 import com.niallmccarra.copperfjord.model.Coordinates;
-import com.niallmccarra.copperfjord.model.DuplicateSensorNameException;
 import com.niallmccarra.copperfjord.model.NewSensor;
 import org.junit.jupiter.api.Test;
 

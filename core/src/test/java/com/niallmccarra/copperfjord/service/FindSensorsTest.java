@@ -3,10 +3,10 @@ package com.niallmccarra.copperfjord.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.niallmccarra.copperfjord.exceptions.SensorNotFoundException;
 import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.NewSensor;
 import com.niallmccarra.copperfjord.model.SensorId;
-import com.niallmccarra.copperfjord.model.SensorNotFoundException;
 import org.junit.jupiter.api.Test;
 
 class FindSensorsTest {

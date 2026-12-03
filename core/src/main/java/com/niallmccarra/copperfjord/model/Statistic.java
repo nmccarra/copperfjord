@@ -1,5 +1,6 @@
 package com.niallmccarra.copperfjord.model;
 
+import com.niallmccarra.copperfjord.exceptions.InvalidQueryException;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.stream.Collectors;

@@ -11,12 +11,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.niallmccarra.copperfjord.model.ConflictingReadingException;
+import com.niallmccarra.copperfjord.exceptions.ConflictingReadingException;
+import com.niallmccarra.copperfjord.exceptions.SensorNotFoundException;
 import com.niallmccarra.copperfjord.model.IngestResult;
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.ReadingConflict;
 import com.niallmccarra.copperfjord.model.SensorId;
-import com.niallmccarra.copperfjord.model.SensorNotFoundException;
 import com.niallmccarra.copperfjord.service.IngestReadings;
 import java.time.Instant;
 import java.util.List;

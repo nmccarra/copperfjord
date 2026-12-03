@@ -3,6 +3,7 @@ package com.niallmccarra.copperfjord.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.niallmccarra.copperfjord.exceptions.InvalidDateRangeException;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;

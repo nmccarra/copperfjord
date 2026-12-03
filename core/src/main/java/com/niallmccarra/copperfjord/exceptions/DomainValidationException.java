@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.model;
+package com.niallmccarra.copperfjord.exceptions;
 
 /**
  * Input that breaks a domain rule. The domain says what is wrong; inbound adapters decide how to

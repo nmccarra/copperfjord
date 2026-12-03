@@ -1,13 +1,13 @@
 package com.niallmccarra.copperfjord.service;
 
-import com.niallmccarra.copperfjord.model.ConflictingReadingException;
+import com.niallmccarra.copperfjord.exceptions.ConflictingReadingException;
+import com.niallmccarra.copperfjord.exceptions.InvalidReadingException;
+import com.niallmccarra.copperfjord.exceptions.SensorNotFoundException;
 import com.niallmccarra.copperfjord.model.Durations;
 import com.niallmccarra.copperfjord.model.IngestResult;
-import com.niallmccarra.copperfjord.model.InvalidReadingException;
 import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.SensorId;
-import com.niallmccarra.copperfjord.model.SensorNotFoundException;
 import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Clock;

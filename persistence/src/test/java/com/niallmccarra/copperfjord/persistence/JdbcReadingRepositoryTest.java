@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.niallmccarra.copperfjord.model.ConflictingReadingException;
+import com.niallmccarra.copperfjord.exceptions.ConflictingReadingException;
 import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.model.MetricType;

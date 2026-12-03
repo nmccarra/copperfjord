@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
+import com.niallmccarra.copperfjord.exceptions.InvalidReadingException;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 

@@ -3,15 +3,15 @@ package com.niallmccarra.copperfjord.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import com.niallmccarra.copperfjord.model.ConflictingReadingException;
+import com.niallmccarra.copperfjord.exceptions.ConflictingReadingException;
+import com.niallmccarra.copperfjord.exceptions.InvalidReadingException;
+import com.niallmccarra.copperfjord.exceptions.SensorNotFoundException;
 import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.IngestResult;
-import com.niallmccarra.copperfjord.model.InvalidReadingException;
 import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.NewSensor;
 import com.niallmccarra.copperfjord.model.SensorId;
-import com.niallmccarra.copperfjord.model.SensorNotFoundException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

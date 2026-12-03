@@ -1,6 +1,6 @@
 package com.niallmccarra.copperfjord.repository;
 
-import com.niallmccarra.copperfjord.model.ConflictingReadingException;
+import com.niallmccarra.copperfjord.exceptions.ConflictingReadingException;
 import com.niallmccarra.copperfjord.model.MetricReading;
 import java.util.List;
 

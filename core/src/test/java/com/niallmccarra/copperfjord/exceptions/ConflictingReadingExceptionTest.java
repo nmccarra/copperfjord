@@ -1,8 +1,11 @@
-package com.niallmccarra.copperfjord.model;
+package com.niallmccarra.copperfjord.exceptions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import com.niallmccarra.copperfjord.model.MetricType;
+import com.niallmccarra.copperfjord.model.ReadingConflict;
+import com.niallmccarra.copperfjord.model.SensorId;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;

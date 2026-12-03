@@ -1,5 +1,6 @@
 package com.niallmccarra.copperfjord.model;
 
+import com.niallmccarra.copperfjord.exceptions.InvalidReadingException;
 import java.time.Instant;
 import java.util.Objects;
 

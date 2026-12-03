@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.model;
+package com.niallmccarra.copperfjord.exceptions;
 
 /** A sensor's ID, name or location breaks a domain rule. */
 public class InvalidSensorException extends DomainValidationException {

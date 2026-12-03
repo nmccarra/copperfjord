@@ -1,5 +1,6 @@
-package com.niallmccarra.copperfjord.model;
+package com.niallmccarra.copperfjord.exceptions;
 
+import com.niallmccarra.copperfjord.model.ReadingConflict;
 import java.util.List;
 import java.util.stream.Collectors;
 

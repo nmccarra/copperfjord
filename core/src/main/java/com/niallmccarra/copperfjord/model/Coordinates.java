@@ -1,5 +1,7 @@
 package com.niallmccarra.copperfjord.model;
 
+import com.niallmccarra.copperfjord.exceptions.InvalidSensorException;
+
 /** A position on Earth in decimal degrees. */
 public record Coordinates(double latitude, double longitude) {
 

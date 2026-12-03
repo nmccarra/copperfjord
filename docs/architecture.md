@@ -13,14 +13,16 @@ The project uses hexagonal architecture (ports and adapters): the domain sits in
             ┌─────┐       ┌──────┐       ┌─────────────┐
             │ web │──────▶│ core │◀──────│ persistence │
             └─────┘       └──────┘       └─────────────┘
-         controllers    model, service,    JPA and JDBC
-         and DTOs       repository         repositories,
-                        interfaces         Flyway migrations
+         controllers    model,             JPA and JDBC
+         and DTOs       exceptions,        repositories,
+                        service,           Flyway migrations
+                        repository
+                        interfaces
 ```
 
 | Module | Contains | Depends on |
 |---|---|---|
-| `core` | `model` (records and domain exceptions), `service` (use cases), `repository` (interfaces, the ports) | Nothing, no Spring |
+| `core` | `model` (records), `exceptions` (domain exceptions), `service` (use cases), `repository` (interfaces, the ports) | Nothing, no Spring |
 | `web` | `controller`: REST controllers, request and response records, the error handler. `security`: the API key on writes. `config`: the OpenAPI spec | `core` |
 | `persistence` | Repository implementations and the SQL | `core` |
 | `app` | The Spring Boot application, bean wiring and the demo fixtures | `core`; `web` and `persistence` at runtime only |

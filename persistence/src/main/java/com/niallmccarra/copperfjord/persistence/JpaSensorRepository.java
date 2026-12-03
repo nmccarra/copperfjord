@@ -1,7 +1,7 @@
 package com.niallmccarra.copperfjord.persistence;
 
+import com.niallmccarra.copperfjord.exceptions.DuplicateSensorNameException;
 import com.niallmccarra.copperfjord.model.Coordinates;
-import com.niallmccarra.copperfjord.model.DuplicateSensorNameException;
 import com.niallmccarra.copperfjord.model.NewSensor;
 import com.niallmccarra.copperfjord.model.Sensor;
 import com.niallmccarra.copperfjord.model.SensorId;

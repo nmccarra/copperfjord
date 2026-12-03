@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.model;
+package com.niallmccarra.copperfjord.exceptions;
 
 /** A metrics query is invalid, for example no metrics or an unknown statistic. */
 public class InvalidQueryException extends DomainValidationException {

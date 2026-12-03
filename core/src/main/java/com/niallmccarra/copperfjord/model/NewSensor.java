@@ -1,5 +1,6 @@
 package com.niallmccarra.copperfjord.model;
 
+import com.niallmccarra.copperfjord.exceptions.InvalidSensorException;
 import java.util.Objects;
 
 /** A sensor that hasn't been stored yet, so it has no ID. */

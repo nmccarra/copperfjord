@@ -1,4 +1,4 @@
-package com.niallmccarra.copperfjord.model;
+package com.niallmccarra.copperfjord.exceptions;
 
 /** A sensor with this name already exists. The web adapter returns 409 Conflict. */
 public class DuplicateSensorNameException extends RuntimeException {

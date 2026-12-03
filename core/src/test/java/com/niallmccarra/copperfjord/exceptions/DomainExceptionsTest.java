@@ -1,8 +1,12 @@
-package com.niallmccarra.copperfjord.model;
+package com.niallmccarra.copperfjord.exceptions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import com.niallmccarra.copperfjord.model.Coordinates;
+import com.niallmccarra.copperfjord.model.MetricReading;
+import com.niallmccarra.copperfjord.model.MetricType;
+import com.niallmccarra.copperfjord.model.SensorId;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
