@@ -1,6 +1,6 @@
 package com.niallmccarra.copperfjord.config;
 
-import com.niallmccarra.copperfjord.service.IngestionLimits;
+import com.niallmccarra.copperfjord.service.ReadingIngestionService;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -17,7 +17,7 @@ record IngestionProperties(
     @DefaultValue("5m") Duration maxClockSkew, @DefaultValue("7d") Duration maxReadingAge) {
 
   /** The limits for the use case, which checks they make sense. */
-  IngestionLimits toLimits() {
-    return new IngestionLimits(maxClockSkew, maxReadingAge);
+  ReadingIngestionService.Limits toLimits() {
+    return new ReadingIngestionService.Limits(maxClockSkew, maxReadingAge);
   }
 }

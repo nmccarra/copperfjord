@@ -51,4 +51,4 @@ Planting a wrong-way import fails the build, so there's no need for ArchUnit or 
 
 ## Wiring
 
-Use cases in `core` are plain classes. `app/config/UseCaseConfiguration` creates them as beans and injects a `Clock`, so time-based rules can be tested with a fixed clock. It also gives `ReadingIngestionService` its `IngestionLimits`, built from `IngestionProperties` (`copperfjord.ingestion.*`), so `core` never reads Spring configuration.
+Use cases in `core` are plain classes. `app/config/UseCaseConfiguration` creates them as beans and injects a `Clock`, so time-based rules can be tested with a fixed clock. It also gives `ReadingIngestionService` its `Limits` (a record nested in the service), built from `IngestionProperties` (`copperfjord.ingestion.*`), so `core` never reads Spring configuration.

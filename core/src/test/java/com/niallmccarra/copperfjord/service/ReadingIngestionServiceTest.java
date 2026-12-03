@@ -2,6 +2,8 @@ package com.niallmccarra.copperfjord.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import com.niallmccarra.copperfjord.exceptions.ConflictingReadingException;
 import com.niallmccarra.copperfjord.exceptions.InvalidReadingException;
@@ -18,13 +20,14 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ReadingIngestionServiceTest {
 
   private static final Instant NOW = Instant.parse("2026-11-28T12:00:00Z");
-  private static final IngestionLimits LIMITS =
-      new IngestionLimits(Duration.ofMinutes(5), Duration.ofDays(7));
+  private static final ReadingIngestionService.Limits LIMITS =
+      new ReadingIngestionService.Limits(Duration.ofMinutes(5), Duration.ofDays(7));
 
   private final InMemorySensorRepository sensors = new InMemorySensorRepository();
   private final InMemoryReadingRepository readings = new InMemoryReadingRepository();
@@ -158,5 +161,43 @@ class ReadingIngestionServiceTest {
                 sensorId, NOW, Map.of(MetricType.TEMPERATURE, 9.4, MetricType.HUMIDITY, 140.0)))
         .withMessageContaining("HUMIDITY");
     assertThat(readings.stored()).isEmpty();
+  }
+
+  /** The limits validate themselves, so a bad setting fails at startup. */
+  @Nested
+  class LimitsValidation {
+
+    @Test
+    void allowsNoClockSkew() {
+      var limits = new ReadingIngestionService.Limits(Duration.ZERO, Duration.ofDays(7));
+
+      assertThat(limits.maxClockSkew()).isZero();
+    }
+
+    @Test
+    void rejectsANegativeClockSkew() {
+      assertThatIllegalArgumentException()
+          .isThrownBy(
+              () -> new ReadingIngestionService.Limits(Duration.ofMinutes(-5), Duration.ofDays(7)))
+          .withMessage("maxClockSkew can't be negative, was 5 minutes");
+    }
+
+    @Test
+    void rejectsAMaximumAgeThatIsntPositive() {
+      assertThatIllegalArgumentException()
+          .isThrownBy(
+              () -> new ReadingIngestionService.Limits(Duration.ofMinutes(5), Duration.ZERO));
+      assertThatIllegalArgumentException()
+          .isThrownBy(
+              () -> new ReadingIngestionService.Limits(Duration.ofMinutes(5), Duration.ofDays(-1)));
+    }
+
+    @Test
+    void requiresBothLimits() {
+      assertThatNullPointerException()
+          .isThrownBy(() -> new ReadingIngestionService.Limits(null, Duration.ofDays(7)));
+      assertThatNullPointerException()
+          .isThrownBy(() -> new ReadingIngestionService.Limits(Duration.ofMinutes(5), null));
+    }
   }
 }
