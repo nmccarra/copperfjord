@@ -1,5 +1,6 @@
 package com.niallmccarra.copperfjord.service;
 
+import com.niallmccarra.copperfjord.model.IngestResult;
 import com.niallmccarra.copperfjord.model.InvalidReadingException;
 import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.model.MetricType;
@@ -10,7 +11,6 @@ import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -33,14 +33,16 @@ public class IngestReadings {
   }
 
   /**
-   * Validates and stores the readings together: either all are stored or none is.
+   * Validates and stores the readings together: either all are stored or none is. Readings already
+   * stored for the same sensor, metric and time are counted as duplicates, not stored again, so a
+   * sensor can safely retry.
    *
-   * @return the readings that were stored
+   * @return how many readings were stored, and how many were duplicates
    * @throws SensorNotFoundException if the sensor isn't registered
    * @throws InvalidReadingException if there are no metrics, the time is in the future, or a value
    *     is outside its metric's valid range
    */
-  public List<MetricReading> ingest(
+  public IngestResult ingest(
       SensorId sensorId, Instant recordedAt, Map<MetricType, Double> metrics) {
     if (!sensors.existsById(sensorId)) {
       throw new SensorNotFoundException(sensorId);
@@ -57,7 +59,7 @@ public class IngestReadings {
             .map(metric ->
                 new MetricReading(sensorId, metric.getKey(), metric.getValue(), recordedAt))
             .toList();
-    readings.addAll(batch);
-    return batch;
+    int inserted = readings.addAll(batch);
+    return new IngestResult(inserted, batch.size() - inserted);
   }
 }

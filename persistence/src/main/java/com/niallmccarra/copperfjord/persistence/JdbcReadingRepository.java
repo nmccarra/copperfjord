@@ -4,6 +4,7 @@ import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -39,21 +40,31 @@ class JdbcReadingRepository implements ReadingRepository {
     this.jdbc = jdbc;
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * <p>Counts the rows each insert affected: 1 if stored, 0 if skipped by {@code ON CONFLICT}. The
+   * Postgres driver reports real counts as long as {@code reWriteBatchedInserts} is off, its
+   * default.
+   */
   @Override
   @Transactional
-  public void addAll(List<MetricReading> readings) {
+  public int addAll(List<MetricReading> readings) {
     if (readings.isEmpty()) {
-      return;
+      return 0;
     }
-    jdbc.batchUpdate(
-        INSERT,
-        readings,
-        BATCH_SIZE,
-        (statement, reading) -> {
-          statement.setLong(1, reading.sensorId().value());
-          statement.setString(2, reading.type().name());
-          statement.setDouble(3, reading.value());
-          statement.setObject(4, OffsetDateTime.ofInstant(reading.recordedAt(), ZoneOffset.UTC));
-        });
+    int[][] counts =
+        jdbc.batchUpdate(
+            INSERT,
+            readings,
+            BATCH_SIZE,
+            (statement, reading) -> {
+              statement.setLong(1, reading.sensorId().value());
+              statement.setString(2, reading.type().name());
+              statement.setDouble(3, reading.value());
+              statement.setObject(
+                  4, OffsetDateTime.ofInstant(reading.recordedAt(), ZoneOffset.UTC));
+            });
+    return Arrays.stream(counts).flatMapToInt(Arrays::stream).sum();
   }
 }

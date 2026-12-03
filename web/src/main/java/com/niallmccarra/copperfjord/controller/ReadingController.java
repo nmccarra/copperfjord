@@ -8,11 +8,11 @@ import jakarta.validation.Valid;
 import java.util.EnumMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Accepts the metric values a sensor reports. Translates HTTP to the use case and nothing more. */
@@ -26,14 +26,20 @@ class ReadingController {
     this.ingestReadings = ingestReadings;
   }
 
+  /**
+   * 201 Created if any reading was stored. 200 OK if every reading was already stored, for example
+   * when a sensor retries: nothing new was created, but the request succeeded.
+   */
   @PostMapping
-  @ResponseStatus(HttpStatus.CREATED)
-  IngestReadingsResponse ingest(
+  ResponseEntity<IngestReadingsResponse> ingest(
       @PathVariable long sensorId, @Valid @RequestBody IngestReadingsRequest request) {
     var id = new SensorId(sensorId);
     var recordedAt = request.recordedAt().toInstant();
-    var stored = ingestReadings.ingest(id, recordedAt, toMetricTypes(request.metrics()));
-    return new IngestReadingsResponse(id.value(), recordedAt, stored.size());
+    var result = ingestReadings.ingest(id, recordedAt, toMetricTypes(request.metrics()));
+    return ResponseEntity.status(result.anyInserted() ? HttpStatus.CREATED : HttpStatus.OK)
+        .body(
+            new IngestReadingsResponse(
+                id.value(), recordedAt, result.inserted(), result.duplicates()));
   }
 
   /** Converts client metric names to domain types; the domain rejects unknown names. */

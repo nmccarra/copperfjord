@@ -46,10 +46,13 @@ class JdbcReadingRepositoryTest {
 
   @Test
   void storesEveryReadingWithItsFields() {
-    readings.addAll(
-        List.of(
-            new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON),
-            new MetricReading(sensorId, MetricType.HUMIDITY, 82, NOON)));
+    int inserted =
+        readings.addAll(
+            List.of(
+                new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON),
+                new MetricReading(sensorId, MetricType.HUMIDITY, 82, NOON)));
+
+    assertThat(inserted).isEqualTo(2);
 
     var rows =
         jdbc.queryForList(
@@ -94,7 +97,10 @@ class JdbcReadingRepositoryTest {
   @Test
   void storesARepeatedReadingOnceKeepingTheFirstValue() {
     readings.addAll(List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON)));
-    readings.addAll(List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 10.1, NOON)));
+    int inserted =
+        readings.addAll(List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 10.1, NOON)));
+
+    assertThat(inserted).isZero();
 
     var values =
         jdbc.queryForList(
@@ -107,8 +113,9 @@ class JdbcReadingRepositoryTest {
   void storesTheSameReadingTwiceInOneWriteOnce() {
     var reading = new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON);
 
-    readings.addAll(List.of(reading, reading));
+    int inserted = readings.addAll(List.of(reading, reading));
 
+    assertThat(inserted).isEqualTo(1);
     assertThat(countReadings()).isEqualTo(1);
   }
 
@@ -124,8 +131,32 @@ class JdbcReadingRepositoryTest {
   }
 
   @Test
+  void countsOnlyTheNewReadingsInAPartlyRepeatedWrite() {
+    readings.addAll(List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON)));
+
+    int inserted =
+        readings.addAll(
+            List.of(
+                new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON),
+                new MetricReading(sensorId, MetricType.HUMIDITY, 82, NOON)));
+
+    assertThat(inserted).isEqualTo(1);
+  }
+
+  /** The count must add up across chunks, not only the first or last. */
+  @Test
+  void countsEveryReadingInAMultiChunkWrite() {
+    var batch = new ArrayList<MetricReading>();
+    for (int i = 0; i <= JdbcReadingRepository.BATCH_SIZE; i++) {
+      batch.add(new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON.plusSeconds(i)));
+    }
+
+    assertThat(readings.addAll(batch)).isEqualTo(JdbcReadingRepository.BATCH_SIZE + 1);
+  }
+
+  @Test
   void doesNothingForAnEmptyList() {
-    readings.addAll(List.of());
+    assertThat(readings.addAll(List.of())).isZero();
 
     assertThat(countReadings()).isZero();
   }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.niallmccarra.copperfjord.model.Coordinates;
+import com.niallmccarra.copperfjord.model.IngestResult;
 import com.niallmccarra.copperfjord.model.InvalidReadingException;
 import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.model.MetricType;
@@ -35,15 +36,39 @@ class IngestReadingsTest {
 
   @Test
   void storesOneReadingPerMetric() {
-    var stored =
+    var result =
         ingestReadings.ingest(
             sensorId, NOW, Map.of(MetricType.TEMPERATURE, 9.4, MetricType.HUMIDITY, 82.0));
 
-    assertThat(stored)
+    assertThat(result).isEqualTo(new IngestResult(2, 0));
+    assertThat(readings.stored())
         .containsExactlyInAnyOrder(
             new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOW),
             new MetricReading(sensorId, MetricType.HUMIDITY, 82.0, NOW));
-    assertThat(readings.stored()).containsExactlyInAnyOrderElementsOf(stored);
+  }
+
+  @Test
+  void countsReadingsAlreadyStoredAsDuplicates() {
+    ingestReadings.ingest(sensorId, NOW, Map.of(MetricType.TEMPERATURE, 9.4));
+
+    var result =
+        ingestReadings.ingest(
+            sensorId, NOW, Map.of(MetricType.TEMPERATURE, 9.4, MetricType.HUMIDITY, 82.0));
+
+    assertThat(result).isEqualTo(new IngestResult(1, 1));
+    assertThat(result.anyInserted()).isTrue();
+    assertThat(readings.stored()).hasSize(2);
+  }
+
+  @Test
+  void insertsNothingWhenEveryReadingIsAlreadyStored() {
+    var metrics = Map.of(MetricType.TEMPERATURE, 9.4);
+    ingestReadings.ingest(sensorId, NOW, metrics);
+
+    var result = ingestReadings.ingest(sensorId, NOW, metrics);
+
+    assertThat(result).isEqualTo(new IngestResult(0, 1));
+    assertThat(result.anyInserted()).isFalse();
   }
 
   @Test

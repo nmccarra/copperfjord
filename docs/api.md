@@ -71,10 +71,10 @@ curl -s -X POST localhost:8080/api/v1/sensors/8/readings -H 'X-API-Key: local-de
   -d '{"recordedAt": "2026-11-29T20:00:00Z", "metrics": {"temperature": 8.4, "humidity": 91, "wind_speed": 22}}'
 ```
 ```json
-{"sensorId": 8, "recordedAt": "2026-11-29T20:00:00Z", "stored": 3}
+{"sensorId": 8, "recordedAt": "2026-11-29T20:00:00Z", "inserted": 3, "duplicates": 0}
 ```
 
-Returns `201`. All readings are stored or none are. Sending the same readings again is safe, for example when a sensor retries after a network error: a metric already stored for that sensor and time is kept, not duplicated, and the response is the same. The first value stored wins. Rejected with `400` if:
+Returns `201`. All readings are stored or none are. Sending the same readings again is safe, for example when a sensor retries after a network error: a metric already stored for that sensor and time isn't stored again, and is counted in `duplicates`. If every reading was already stored, the response is `200` with `inserted: 0`. The first value stored wins. Rejected with `400` if:
 - `recordedAt` has no offset, or is more than a minute in the future;
 - a metric name is unknown, or a value is outside its range (temperature −60 to 60 °C, humidity 0 to 100 %, wind speed 0 to 400 km/h).
 
