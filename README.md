@@ -14,17 +14,7 @@ You need Java 25 and Docker. Gradle downloads the JDK if it's missing.
 
 This starts Postgres through Docker Compose, applies the schema, and loads seven demo sensors around Galway with 60 days of readings. Leave out the profile to start with an empty database.
 
-```sh
-curl -s localhost:8080/api/v1/sensors
-curl -s 'localhost:8080/api/v1/metrics/query?metrics=temperature,humidity&statistic=avg'
-```
-
-Writes need an API key in the `X-API-Key` header. Locally it's `local-dev-api-key`:
-
-```sh
-curl -s -X POST localhost:8080/api/v1/sensors -H 'X-API-Key: local-dev-api-key' \
-  -H 'Content-Type: application/json' -d '{"name": "Spanish Arch", "latitude": 53.270, "longitude": -9.054}'
-```
+Then try the API with [`requests.http`](requests.http): every endpoint and error response, ready to run from IntelliJ IDEA or VS Code (with the REST Client extension). Writes need an API key in the `X-API-Key` header. Locally it's `local-dev-api-key`, and the file already sends it.
 
 With only Docker installed, build and run the API, Postgres and the [map frontend](https://github.com/nmccarra/copperfjord-spa) in containers instead:
 
@@ -47,7 +37,7 @@ Using a standalone Compose install (for example from Homebrew)? Run `docker-comp
 | `POST` | `/api/v1/sensors/{id}/readings` | Submit readings for one moment |
 | `GET` | `/api/v1/metrics/query` | Query a statistic per sensor and metric |
 
-The `POST` endpoints need an API key in the `X-API-Key` header; reads don't. Errors use RFC 9457 problem details. Request and response examples are in the [API guide](docs/api.md). With the app running, Swagger UI is at [localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) and the OpenAPI spec at `/v3/api-docs`.
+The `POST` endpoints need an API key in the `X-API-Key` header; reads don't. Errors use RFC 9457 problem details. Request and response examples are in the [API guide](docs/api.md), and runnable requests in [`requests.http`](requests.http). With the app running, Swagger UI is at [localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) and the OpenAPI spec at `/v3/api-docs`.
 
 ## Design
 
