@@ -103,8 +103,8 @@ class OpenApiConfiguration {
           .requiresApiKey()
           .problem(
               "400",
-              "No offset on recordedAt, a time in the future, an unknown metric or a value out of"
-                  + " range")
+              "No offset on recordedAt, a time too far ahead of server time or too old, an unknown"
+                  + " metric or a value out of range")
           .problem("404", "No sensor with this ID")
           .problem(
               "409",

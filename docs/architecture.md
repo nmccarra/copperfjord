@@ -37,7 +37,7 @@ Planting a wrong-way import fails the build, so there's no need for ArchUnit or 
 `POST /api/v1/sensors/{id}/readings`:
 
 1. `ReadingController` (`web`) checks the JSON shape and maps it to domain types.
-2. `IngestReadings` (`core`) checks the sensor exists, the values are in range and the time isn't in the future.
+2. `IngestReadings` (`core`) checks the sensor exists, the values are in range and the time is within the configured limits: not too far ahead of server time, and not too old.
 3. `ReadingRepository` (a `core` interface) is implemented by `JdbcReadingRepository` (`persistence`), which batch-inserts the readings in one transaction.
 4. Domain exceptions become problem-detail responses in `ProblemDetailExceptionHandler`: validation errors 400, unknown sensor 404, duplicate sensor name 409.
 

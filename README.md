@@ -82,7 +82,7 @@ Where the brief was open:
 - **Results are per sensor and metric.** Leaving out `sensorIds` means all sensors. Combinations with no readings in the range are omitted.
 - **The statistic defaults to `avg`.**
 - **Metrics** are temperature (°C, −60 to 60), humidity (%, 0 to 100) and wind speed (km/h, 0 to 400). Values outside these ranges are rejected as sensor faults.
-- **Timestamps** must include an offset and are stored in UTC. Readings more than a minute in the future are rejected.
+- **Timestamps** must include an offset and are stored in UTC. Readings more than 5 minutes ahead of server time, or more than 7 days old, are rejected. Both limits are configurable (`copperfjord.ingestion.max-clock-skew` and `max-reading-age`).
 - **Repeated readings:** the same value again for a sensor, metric and time is a retry and isn't stored twice. A different value is rejected with `409`.
 
 ## Not done yet

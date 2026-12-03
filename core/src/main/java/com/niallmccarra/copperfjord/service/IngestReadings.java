@@ -1,6 +1,7 @@
 package com.niallmccarra.copperfjord.service;
 
 import com.niallmccarra.copperfjord.model.ConflictingReadingException;
+import com.niallmccarra.copperfjord.model.Durations;
 import com.niallmccarra.copperfjord.model.IngestResult;
 import com.niallmccarra.copperfjord.model.InvalidReadingException;
 import com.niallmccarra.copperfjord.model.MetricReading;
@@ -10,7 +11,6 @@ import com.niallmccarra.copperfjord.model.SensorNotFoundException;
 import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 
@@ -20,17 +20,17 @@ import java.util.Map;
  */
 public class IngestReadings {
 
-  /** How far ahead of server time a reading may be, to allow for drift in sensor clocks. */
-  public static final Duration MAX_CLOCK_SKEW = Duration.ofMinutes(1);
-
   private final SensorRepository sensors;
   private final ReadingRepository readings;
   private final Clock clock;
+  private final IngestionLimits limits;
 
-  public IngestReadings(SensorRepository sensors, ReadingRepository readings, Clock clock) {
+  public IngestReadings(
+      SensorRepository sensors, ReadingRepository readings, Clock clock, IngestionLimits limits) {
     this.sensors = sensors;
     this.readings = readings;
     this.clock = clock;
+    this.limits = limits;
   }
 
   /**
@@ -40,8 +40,9 @@ public class IngestReadings {
    *
    * @return how many readings were stored, and how many were duplicates
    * @throws SensorNotFoundException if the sensor isn't registered
-   * @throws InvalidReadingException if there are no metrics, the time is in the future, or a value
-   *     is outside its metric's valid range
+   * @throws InvalidReadingException if there are no metrics, the time is further ahead of server
+   *     time than the clock skew allows or older than the maximum age, or a value is outside its
+   *     metric's valid range
    * @throws ConflictingReadingException if a metric is already stored for this sensor and time with
    *     a different value; then nothing is stored
    */
@@ -53,10 +54,7 @@ public class IngestReadings {
     if (metrics.isEmpty()) {
       throw new InvalidReadingException("At least one metric is required");
     }
-    var latestAllowed = clock.instant().plus(MAX_CLOCK_SKEW);
-    if (recordedAt.isAfter(latestAllowed)) {
-      throw new InvalidReadingException("Reading time %s is in the future".formatted(recordedAt));
-    }
+    checkTime(recordedAt);
     var batch =
         metrics.entrySet().stream()
             .map(metric ->
@@ -64,5 +62,23 @@ public class IngestReadings {
             .toList();
     int inserted = readings.addAll(batch);
     return new IngestResult(inserted, batch.size() - inserted);
+  }
+
+  /**
+   * Rejects a time too far ahead of server time, which means the sensor's clock is wrong, or older
+   * than the maximum age. The message gives server time, so the sensor's owner can see the error.
+   */
+  private void checkTime(Instant recordedAt) {
+    var now = clock.instant();
+    if (recordedAt.isAfter(now.plus(limits.maxClockSkew()))) {
+      throw new InvalidReadingException(
+          "Reading time %s is more than %s ahead of server time %s; check the sensor's clock"
+              .formatted(recordedAt, Durations.describe(limits.maxClockSkew()), now));
+    }
+    if (recordedAt.isBefore(now.minus(limits.maxReadingAge()))) {
+      throw new InvalidReadingException(
+          "Reading time %s is more than %s old; server time is %s"
+              .formatted(recordedAt, Durations.describe(limits.maxReadingAge()), now));
+    }
   }
 }
