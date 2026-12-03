@@ -34,6 +34,8 @@ SPRING_PROFILES_ACTIVE=fixtures docker compose --profile app up --build
 
 The API is then on [localhost:8080](http://localhost:8080/swagger-ui.html) and the map of Galway on [localhost:3000](http://localhost:3000).
 
+Using a standalone Compose install (for example from Homebrew)? Run `docker-compose` instead.
+
 `./gradlew build` runs the formatter, static analysis and all tests. See [local development](docs/local-development.md) for more, including a Testcontainers setting needed with Colima.
 
 ## API
