@@ -2,7 +2,7 @@ package com.niallmccarra.copperfjord.fixtures;
 
 import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
-import com.niallmccarra.copperfjord.service.RegisterSensor;
+import com.niallmccarra.copperfjord.service.SensorRegistrationService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -18,9 +18,9 @@ import org.springframework.stereotype.Component;
  * Seeds the Galway demo sensors and their history on startup when the {@code fixtures} profile is
  * active. Does nothing if any sensor already exists, so restarts don't duplicate data.
  *
- * <p>Sensors are registered through the {@link RegisterSensor} use case. History goes straight to
- * the bulk {@link ReadingRepository#addAll} method: it's generated, valid data, and tens of
- * thousands of single ingestion calls would be far slower.
+ * <p>Sensors are registered through the {@link SensorRegistrationService} use case. History goes
+ * straight to the bulk {@link ReadingRepository#addAll} method: it's generated, valid data, and
+ * tens of thousands of single ingestion calls would be far slower.
  */
 @Component
 @Profile("fixtures")
@@ -29,7 +29,7 @@ class FixtureLoader implements ApplicationRunner {
 
   private static final Logger log = LoggerFactory.getLogger(FixtureLoader.class);
 
-  private final RegisterSensor registerSensor;
+  private final SensorRegistrationService sensorRegistrationService;
   private final SensorRepository sensors;
   private final ReadingRepository readings;
   private final Clock clock;
@@ -37,12 +37,12 @@ class FixtureLoader implements ApplicationRunner {
   private final ReadingGenerator generator;
 
   FixtureLoader(
-      RegisterSensor registerSensor,
+      SensorRegistrationService sensorRegistrationService,
       SensorRepository sensors,
       ReadingRepository readings,
       Clock clock,
       FixtureProperties properties) {
-    this.registerSensor = registerSensor;
+    this.sensorRegistrationService = sensorRegistrationService;
     this.sensors = sensors;
     this.readings = readings;
     this.clock = clock;
@@ -61,7 +61,7 @@ class FixtureLoader implements ApplicationRunner {
     var started = System.nanoTime();
     var total = 0;
     for (var galwaySensor : GalwaySensor.ALL) {
-      var sensor = registerSensor.register(galwaySensor.toNewSensor());
+      var sensor = sensorRegistrationService.register(galwaySensor.toNewSensor());
       var history =
           generator.generate(sensor.id(), galwaySensor, start, end, properties.interval());
       readings.addAll(history);

@@ -1,8 +1,8 @@
 package com.niallmccarra.copperfjord.fixtures;
 
-import com.niallmccarra.copperfjord.model.MetricReading;
-import com.niallmccarra.copperfjord.model.MetricType;
-import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.model.metric.MetricType;
+import com.niallmccarra.copperfjord.model.reading.MetricReading;
+import com.niallmccarra.copperfjord.model.sensor.SensorId;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;

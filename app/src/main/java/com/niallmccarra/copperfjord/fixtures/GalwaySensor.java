@@ -1,7 +1,7 @@
 package com.niallmccarra.copperfjord.fixtures;
 
-import com.niallmccarra.copperfjord.model.Coordinates;
-import com.niallmccarra.copperfjord.model.NewSensor;
+import com.niallmccarra.copperfjord.model.sensor.Coordinates;
+import com.niallmccarra.copperfjord.model.sensor.NewSensor;
 import java.util.List;
 
 /**

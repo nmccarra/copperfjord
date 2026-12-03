@@ -22,9 +22,9 @@
 | [`db/migration/`](../persistence/src/main/resources/db/migration) | Flyway migrations, named `V<n>__<description>.sql`. Spring Boot runs Flyway on startup, before Hibernate. |
 | [`V1__create_sensor_and_metric_reading.sql`](../persistence/src/main/resources/db/migration/V1__create_sensor_and_metric_reading.sql) | The `sensor` table, the tall `metric_reading` table (one row per metric value) and its `(sensor_id, metric_type, recorded_at)` index. |
 | [`V2__make_metric_readings_unique.sql`](../persistence/src/main/resources/db/migration/V2__make_metric_readings_unique.sql) | Removes duplicate readings and replaces that index with a unique constraint on the same columns, so one sensor, metric and moment has one row. |
-| [`SensorEntity`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/SensorEntity.java), [`JpaSensorRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/JpaSensorRepository.java) | The JPA entity, and the implementation of `core`'s `SensorRepository`, which maps between entities and domain records. |
-| [`JdbcReadingRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/JdbcReadingRepository.java) | Batch-inserts readings in chunks of 500, in one transaction. A reading already stored with the same value is skipped (`ON CONFLICT DO NOTHING`), so retries are safe. One stored with a different value throws a conflict, which rolls back the whole write. |
-| [`JdbcMetricStatisticsRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/JdbcMetricStatisticsRepository.java), [`metric-statistics.sql`](../persistence/src/main/resources/sql/metric-statistics.sql) | Computes every statistic in one pass, with the SQL kept in its own file. |
+| [`SensorEntity`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/entity/SensorEntity.java), [`JpaSensorRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/sensor/JpaSensorRepository.java) | The JPA entity, and the implementation of `core`'s `SensorRepository`, which maps between entities and domain records. |
+| [`JdbcReadingRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/reading/JdbcReadingRepository.java) | Batch-inserts readings in chunks of 500, in one transaction. A reading already stored with the same value is skipped (`ON CONFLICT DO NOTHING`), so retries are safe. One stored with a different value throws a conflict, which rolls back the whole write. |
+| [`JdbcMetricStatisticsRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/statistic/JdbcMetricStatisticsRepository.java), [`metric-statistics.sql`](../persistence/src/main/resources/sql/metric-statistics.sql) | Computes every statistic in one pass, with the SQL kept in its own file. |
 | [`app/.../application.properties`](../app/src/main/resources/application.properties) | `ddl-auto=validate`, `open-in-view=false` and UTC timestamps. The persistence module's tests use the same settings. |
 
 Connection settings aren't in any properties file: locally, Spring Boot's Docker Compose support supplies them, and in tests, Testcontainers does (see [local development](local-development.md)).
@@ -42,9 +42,9 @@ Statistics queries are cached in process with **Caffeine**.
 
 | Class | Does |
 |---|---|
-| [`CachingMetricStatisticsRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/CachingMetricStatisticsRepository.java) | Answers from the cache, or runs the SQL and caches the result. |
-| [`EvictingReadingRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/EvictingReadingRepository.java) | Stores readings, then evicts the cached results they change. |
-| [`MetricStatisticsCache`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/MetricStatisticsCache.java) | The cache itself, and the rules below. |
+| [`CachingMetricStatisticsRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/statistic/CachingMetricStatisticsRepository.java) | Answers from the cache, or runs the SQL and caches the result. |
+| [`EvictingReadingRepository`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/reading/EvictingReadingRepository.java) | Stores readings, then evicts the cached results they change. |
+| [`MetricStatisticsCache`](../persistence/src/main/java/com/niallmccarra/copperfjord/persistence/statistic/MetricStatisticsCache.java) | The cache itself, and the rules below. |
 
 The rules:
 - **The key is the query.** `MetricQuery` holds its sensors and metrics as sets, so the same query written in another order hits the same entry.

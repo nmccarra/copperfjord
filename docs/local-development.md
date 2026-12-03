@@ -61,7 +61,7 @@ To use a different key, set `COPPERFJORD_SECURITY_API_KEYS` before starting (at 
 ./gradlew build                                  # format check, Error Prone, all tests, coverage minimum
 ./gradlew spotlessApply                          # fix formatting
 ./gradlew :core:test                             # one module's tests
-./gradlew :core:test --tests '*IngestReadings*'  # matching tests in one module
+./gradlew :core:test --tests '*ReadingIngestionService*'  # matching tests in one module
 ```
 
 Test reports are in `<module>/build/reports/tests/test/index.html`, and coverage reports in `<module>/build/reports/jacoco/test/html/index.html`. Each module's tests must cover at least 70% of its lines (see [code quality](code-quality.md)).

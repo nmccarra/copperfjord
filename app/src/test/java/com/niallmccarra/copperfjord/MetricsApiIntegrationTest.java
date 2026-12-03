@@ -4,11 +4,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.niallmccarra.copperfjord.model.Coordinates;
-import com.niallmccarra.copperfjord.model.MetricReading;
-import com.niallmccarra.copperfjord.model.MetricType;
-import com.niallmccarra.copperfjord.model.NewSensor;
-import com.niallmccarra.copperfjord.model.SensorId;
+import com.niallmccarra.copperfjord.model.metric.MetricType;
+import com.niallmccarra.copperfjord.model.reading.MetricReading;
+import com.niallmccarra.copperfjord.model.sensor.Coordinates;
+import com.niallmccarra.copperfjord.model.sensor.NewSensor;
+import com.niallmccarra.copperfjord.model.sensor.SensorId;
 import com.niallmccarra.copperfjord.persistence.TestcontainersConfiguration;
 import com.niallmccarra.copperfjord.repository.ReadingRepository;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
