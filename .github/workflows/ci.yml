@@ -52,9 +52,10 @@ jobs:
           min-coverage-changed-files: 70
 
       # Builds the image from the Dockerfile and starts it with Postgres through Compose, then
-      # checks the app comes up healthy. The image isn't pushed anywhere.
+      # checks the app comes up healthy. The image isn't pushed anywhere. Only the app service (and
+      # the Postgres it depends on) is started: the frontend is built and checked in its own CI.
       - name: Build and start the Docker image
-        run: docker compose --profile app up --detach --build --wait
+        run: docker compose --profile app up --detach --build --wait app
 
       - name: Check the container is healthy
         run: |
