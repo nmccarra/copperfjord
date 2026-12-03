@@ -28,13 +28,13 @@ Outside `/api/v1`, on the same port. Spring Boot provides them through Actuator 
 
 | Path | Reports | Use it for |
 |---|---|---|
-| `/actuator/health/liveness` | The app is running | The ECS container health check |
-| `/actuator/health/readiness` | Startup has finished and the app isn't shutting down | The load balancer's target group health check |
-| `/actuator/health` | All of the above, plus the database | Monitoring and alarms, and CI's smoke test |
+| `/actuator/health/liveness` | The app is running | A container liveness check, which restarts the app if it fails |
+| `/actuator/health/readiness` | Startup has finished and the app isn't shutting down | A readiness check, which decides whether the app receives traffic |
+| `/actuator/health` | All of the above, plus the database | Monitoring, and CI's smoke test |
 
-Each returns `200` with `{"status":"UP"}`, or `503` when down. Details are hidden.
+Each returns `200` when up, or `503` when down: `{"status":"UP"}`, and `/actuator/health` also lists its `groups`. Details are hidden.
 
-Don't point the load balancer or the ECS health check at `/actuator/health`. It fails when the database is unreachable, and ECS replaces tasks whose health checks fail, so a database outage would restart every task at once. Restarting can't fix the database, and new tasks can't start until it's back. Liveness and readiness leave the database out, so the tasks stay up and reconnect when it returns.
+Don't use `/actuator/health` as a liveness check. It fails when the database is unreachable, so a database outage would restart every instance at once, and restarting can't fix the database. Liveness and readiness leave the database out, so the app stays up and reconnects when the database returns.
 
 ## Authentication
 

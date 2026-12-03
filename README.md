@@ -6,7 +6,7 @@ A REST API that takes in weather readings from sensors and answers aggregate que
 
 ## Quick start
 
-You need Java 25 and Docker. Gradle downloads the JDK if it's missing.
+You need Docker and a JDK (17 or newer) to run Gradle. If Java 25 isn't installed, Gradle downloads Corretto 25 to build with.
 
 ```sh
 ./gradlew bootRun --args='--spring.profiles.active=fixtures'
@@ -26,7 +26,7 @@ The API is then on [localhost:8080](http://localhost:8080/swagger-ui.html) and t
 
 Using a standalone Compose install (for example from Homebrew)? Run `docker-compose` instead.
 
-`./gradlew build` runs the formatter, static analysis and all tests. See [local development](docs/local-development.md) for more, including a Testcontainers setting needed with Colima.
+`./gradlew build` checks formatting, runs static analysis and runs all tests (`./gradlew spotlessApply` fixes formatting). See [local development](docs/local-development.md) for more, including a Testcontainers setting needed with Colima.
 
 ## API
 
@@ -44,7 +44,7 @@ The `POST` endpoints need an API key in the `X-API-Key` header; reads don't. Err
 - **Hexagonal architecture, enforced by Gradle modules.** `core` holds the domain and use cases, with no Spring. `web` and `persistence` depend only on `core`, and `app` wires them together. A wrong-way import doesn't compile. See [architecture](docs/architecture.md).
 - **PostgreSQL**, with the schema managed by Flyway. Aggregates are computed in SQL in one pass, so a 31-day query never loads raw readings into memory.
 - **Cached statistics.** Results for ranges that ended over an hour ago are cached in process, and a late reading evicts the entries it affects. See [caching](docs/persistence.md#caching-statistics).
-- **API key on writes.** Spring Security requires a key on every write; reads stay open. Keys come from the environment (Secrets Manager on ECS), and more than one can be set, for rotation. See [API keys](docs/security.md#api-keys-on-writes).
+- **API key on writes.** Spring Security requires a key on every write; reads stay open. Keys come from the environment, and more than one can be set, for rotation. See [API keys](docs/security.md#api-keys-on-writes).
 - **Validation in the domain.** Records check their own rules, so each rule lives in one place and the web layer checks only the request shape.
 
 ## Technology stack
@@ -59,4 +59,4 @@ The `POST` endpoints need an API key in the `X-API-Key` header; reads don't. Err
 | Containers | [Docker: a multi-stage Dockerfile, Compose](docs/local-development.md#running-in-docker) |
 | Security | [Spring Security (API keys), CodeQL, Dependabot, secret scanning with push protection](docs/security.md) |
 | Persistence | [PostgreSQL 18, Flyway, Spring Data JPA, JDBC, Caffeine](docs/persistence.md) |
-| Local development and testing | [Docker Compose, Testcontainers, JUnit 5, AssertJ](docs/local-development.md) |
+| Local development and testing | [Docker Compose, Testcontainers, JUnit 6, AssertJ](docs/local-development.md) |

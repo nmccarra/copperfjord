@@ -29,6 +29,13 @@
 
 Connection settings aren't in any properties file: locally, Spring Boot's Docker Compose support supplies them, and in tests, Testcontainers does (see [local development](local-development.md)).
 
+Conventions:
+- **Flyway owns the schema.** Hibernate only validates that the entities match it (`ddl-auto=validate`), so a mismatch fails at startup.
+- **Never edit a migration that has been merged.** Add a new `V<n+1>__...sql` instead. Flyway checksums applied migrations and refuses to start if one changes.
+- **Entities stay in `persistence`.** `core`'s domain records have no JPA annotations, and the repository implementations map between the two.
+- **All timestamps are `timestamptz`**, stored and read as UTC.
+- **No lazy loading outside the service layer** (`open-in-view=false`).
+
 ## Caching statistics
 
 Statistics queries are cached in process with **Caffeine**.
@@ -46,13 +53,6 @@ The rules:
 - **Entries expire after 1 hour** as a safety net, and at most 10,000 are kept.
 
 Caffeine is used directly rather than through Spring's cache abstraction, because eviction picks entries by sensor and time and Spring's `Cache` can only evict by exact key.
-
-Conventions:
-- **Flyway owns the schema.** Hibernate only validates that the entities match it (`ddl-auto=validate`), so a mismatch fails at startup.
-- **Never edit a migration that has been merged.** Add a new `V<n+1>__...sql` instead. Flyway checksums applied migrations and refuses to start if one changes.
-- **Entities stay in `persistence`.** `core`'s domain records have no JPA annotations, and the repository implementations map between the two.
-- **All timestamps are `timestamptz`**, stored and read as UTC.
-- **No lazy loading outside the service layer** (`open-in-view=false`).
 
 ## Useful commands and links
 
