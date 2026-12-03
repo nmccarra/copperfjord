@@ -105,7 +105,11 @@ class OpenApiConfiguration {
               "400",
               "No offset on recordedAt, a time in the future, an unknown metric or a value out of"
                   + " range")
-          .problem("404", "No sensor with this ID");
+          .problem("404", "No sensor with this ID")
+          .problem(
+              "409",
+              "A metric is already stored for this sensor and time with a different value. Nothing"
+                  + " is stored");
 
       operation(openApi, "/api/v1/metrics/query", PathItem::getGet)
           .tag("Metrics", "Query a statistic per sensor and metric")
@@ -127,8 +131,10 @@ class OpenApiConfiguration {
   private static Schema<?> problemDetailSchema() {
     return new ObjectSchema()
         .description(
-            "RFC 9457 problem details. Some errors add fields: `sensorId` on 404, `name` on 409,"
-                + " and `errors` (field and message) when request body fields are invalid.")
+            "RFC 9457 problem details. Some errors add fields: `sensorId` on 404, `name` on a"
+                + " 409 for a sensor, `conflicts` (sensorId, metric, recordedAt, storedValue and"
+                + " sentValue) on a 409 for readings, and `errors` (field and message) when"
+                + " request body fields are invalid.")
         .addProperty("type", new StringSchema().format("uri"))
         .addProperty("title", new StringSchema())
         .addProperty("status", new IntegerSchema())

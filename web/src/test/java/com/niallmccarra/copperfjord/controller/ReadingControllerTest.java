@@ -11,12 +11,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.niallmccarra.copperfjord.model.ConflictingReadingException;
 import com.niallmccarra.copperfjord.model.IngestResult;
 import com.niallmccarra.copperfjord.model.MetricType;
+import com.niallmccarra.copperfjord.model.ReadingConflict;
 import com.niallmccarra.copperfjord.model.SensorId;
 import com.niallmccarra.copperfjord.model.SensorNotFoundException;
 import com.niallmccarra.copperfjord.service.IngestReadings;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -154,6 +157,28 @@ class ReadingControllerTest {
             """)
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.sensorId").value(42));
+  }
+
+  @Test
+  void returns409ListingEachConflict() throws Exception {
+    when(ingestReadings.ingest(eq(SENSOR), eq(NOON), any()))
+        .thenThrow(
+            new ConflictingReadingException(
+                List.of(new ReadingConflict(SENSOR, MetricType.TEMPERATURE, NOON, 9.4, 10.1))));
+
+    submit(
+            "/api/v1/sensors/1/readings",
+            """
+            {"recordedAt": "2026-11-28T12:00:00Z", "metrics": {"temperature": 10.1}}
+            """)
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.title").value("Reading already stored with a different value"))
+        .andExpect(jsonPath("$.instance").value("/api/v1/sensors/1/readings"))
+        .andExpect(jsonPath("$.conflicts[0].sensorId").value(1))
+        .andExpect(jsonPath("$.conflicts[0].metric").value("temperature"))
+        .andExpect(jsonPath("$.conflicts[0].recordedAt").value("2026-11-28T12:00:00Z"))
+        .andExpect(jsonPath("$.conflicts[0].storedValue").value(9.4))
+        .andExpect(jsonPath("$.conflicts[0].sentValue").value(10.1));
   }
 
   private ResultActions submit(String path, String body) throws Exception {

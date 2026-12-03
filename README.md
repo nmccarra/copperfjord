@@ -83,6 +83,7 @@ Where the brief was open:
 - **The statistic defaults to `avg`.**
 - **Metrics** are temperature (°C, −60 to 60), humidity (%, 0 to 100) and wind speed (km/h, 0 to 400). Values outside these ranges are rejected as sensor faults.
 - **Timestamps** must include an offset and are stored in UTC. Readings more than a minute in the future are rejected.
+- **Repeated readings:** the same value again for a sensor, metric and time is a retry and isn't stored twice. A different value is rejected with `409`.
 
 ## Not done yet
 

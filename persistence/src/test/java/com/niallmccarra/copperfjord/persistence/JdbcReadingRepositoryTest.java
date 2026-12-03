@@ -1,12 +1,15 @@
 package com.niallmccarra.copperfjord.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.niallmccarra.copperfjord.model.ConflictingReadingException;
 import com.niallmccarra.copperfjord.model.Coordinates;
 import com.niallmccarra.copperfjord.model.MetricReading;
 import com.niallmccarra.copperfjord.model.MetricType;
 import com.niallmccarra.copperfjord.model.NewSensor;
+import com.niallmccarra.copperfjord.model.ReadingConflict;
 import com.niallmccarra.copperfjord.model.SensorId;
 import com.niallmccarra.copperfjord.repository.SensorRepository;
 import java.time.Instant;
@@ -95,18 +98,43 @@ class JdbcReadingRepositoryTest {
   }
 
   @Test
-  void storesARepeatedReadingOnceKeepingTheFirstValue() {
+  void skipsARepeatedReadingWithTheSameValue() {
     readings.addAll(List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON)));
     int inserted =
-        readings.addAll(List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 10.1, NOON)));
+        readings.addAll(List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON)));
 
     assertThat(inserted).isZero();
+    assertThat(countReadings()).isEqualTo(1);
+  }
+
+  @Test
+  void rejectsADifferentValueForAStoredReadingAndKeepsTheStoredOne() {
+    readings.addAll(List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON)));
+
+    assertThatExceptionOfType(ConflictingReadingException.class)
+        .isThrownBy(() ->
+            readings.addAll(
+                List.of(new MetricReading(sensorId, MetricType.TEMPERATURE, 10.1, NOON))))
+        .satisfies(exception ->
+            assertThat(exception.conflicts())
+                .containsExactly(
+                    new ReadingConflict(sensorId, MetricType.TEMPERATURE, NOON, 9.4, 10.1)));
 
     var values =
         jdbc.queryForList(
             "SELECT value FROM metric_reading WHERE sensor_id = ?", Double.class, sensorId.value());
 
     assertThat(values).containsExactly(9.4);
+  }
+
+  @Test
+  void rejectsTwoDifferentValuesForTheSameReadingInOneWrite() {
+    assertThatExceptionOfType(ConflictingReadingException.class)
+        .isThrownBy(() ->
+            readings.addAll(
+                List.of(
+                    new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON),
+                    new MetricReading(sensorId, MetricType.TEMPERATURE, 10.1, NOON))));
   }
 
   @Test
@@ -188,6 +216,30 @@ class JdbcReadingRepositoryTest {
           .isInstanceOf(DataIntegrityViolationException.class);
 
       assertThat(countReadings()).isZero();
+    } finally {
+      jdbc.update("DELETE FROM metric_reading WHERE sensor_id = ?", sensorId.value());
+      jdbc.update("DELETE FROM sensor WHERE id = ?", sensorId.value());
+    }
+  }
+
+  /**
+   * A conflict anywhere in a write stores none of it, including new readings and those in earlier
+   * chunks. Runs outside the test transaction, so a partial write would really be committed.
+   */
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  void storesNothingWhenAnyReadingInAMultiChunkWriteConflicts() {
+    readings.addAll(List.of(new MetricReading(sensorId, MetricType.HUMIDITY, 82, NOON)));
+    var batch = new ArrayList<MetricReading>();
+    for (int i = 0; i < JdbcReadingRepository.BATCH_SIZE; i++) {
+      batch.add(new MetricReading(sensorId, MetricType.TEMPERATURE, 9.4, NOON.plusSeconds(i)));
+    }
+    batch.add(new MetricReading(sensorId, MetricType.HUMIDITY, 90, NOON));
+    try {
+      assertThatExceptionOfType(ConflictingReadingException.class)
+          .isThrownBy(() -> readings.addAll(batch));
+
+      assertThat(countReadings()).isEqualTo(1);
     } finally {
       jdbc.update("DELETE FROM metric_reading WHERE sensor_id = ?", sensorId.value());
       jdbc.update("DELETE FROM sensor WHERE id = ?", sensorId.value());

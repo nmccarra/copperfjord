@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -90,6 +91,44 @@ class ReadingApiIntegrationTest {
         .andExpect(jsonPath("$.duplicates").value(1));
 
     assertThat(countReadings()).isEqualTo(2);
+  }
+
+  @Test
+  void aDifferentValueForAStoredReadingIs409AndKeepsTheStoredValue() throws Exception {
+    submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 9.4}")
+        .andExpect(status().isCreated());
+
+    submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 10.1}")
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.conflicts[0].metric").value("temperature"))
+        .andExpect(jsonPath("$.conflicts[0].storedValue").value(9.4))
+        .andExpect(jsonPath("$.conflicts[0].sentValue").value(10.1));
+
+    assertThat(
+            jdbc.queryForList(
+                "SELECT value FROM metric_reading WHERE sensor_id = ?", Double.class, sensorId))
+        .containsExactly(9.4);
+  }
+
+  /**
+   * A conflict stores nothing from the request, not even its new metrics. Runs outside the test
+   * transaction, so a partial write would really be committed, and cleans up after itself.
+   */
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  void aConflictStoresNothingFromTheRequest() throws Exception {
+    try {
+      submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 9.4}")
+          .andExpect(status().isCreated());
+
+      submit(sensorId, "2026-11-28T12:00:00Z", "{\"temperature\": 10.1, \"humidity\": 82}")
+          .andExpect(status().isConflict());
+
+      assertThat(countReadings()).isEqualTo(1);
+    } finally {
+      jdbc.update("DELETE FROM metric_reading WHERE sensor_id = ?", sensorId);
+      jdbc.update("DELETE FROM sensor WHERE id = ?", sensorId);
+    }
   }
 
   @Test
