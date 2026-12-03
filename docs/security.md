@@ -14,9 +14,9 @@ How it's wired in, all in `web`'s `security` package:
 | [`ApiKeyProperties`](../web/src/main/java/com/niallmccarra/copperfjord/security/ApiKeyProperties.java) | The keys, from `copperfjord.security.api-keys`. The app won't start without one, or with one under 16 characters, so a missing setting can't leave writes open. |
 
 Configuring keys:
-- **Deployed:** set `COPPERFJORD_SECURITY_API_KEYS`, a comma-separated list. On ECS, the task definition's `secrets` fills it from Secrets Manager, so the app needs no AWS SDK.
+- **Anywhere else:** set `COPPERFJORD_SECURITY_API_KEYS`, a comma-separated list, from wherever the environment keeps its secrets. The app only reads the variable, so it needs no secrets SDK.
 - **Locally:** `bootRun`, `bootTestRun` and Compose set `local-dev-api-key`. The tests use their own keys, in `app/src/test/resources/config/application.properties`.
-- **Rotating a key:** add the new key to the list and deploy, move the clients to it, then remove the old one and deploy again. No writes are refused at any point.
+- **Rotating a key:** add the new key to the list and restart, move the clients to it, then remove the old one and restart again. No writes are refused at any point.
 
 ## Scanning: CodeQL, Dependabot and secret scanning
 

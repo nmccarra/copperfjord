@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Java 25.** If it isn't installed, Gradle downloads Amazon Corretto 25 through the toolchain resolver.
+- **A JDK, 17 or newer**, to run Gradle. The code builds with Java 25: if it isn't installed, Gradle downloads Amazon Corretto 25 through the toolchain resolver. Without any Java, use [Docker](#running-in-docker) instead.
 - **Docker**, for Postgres when running the app and for Testcontainers in tests. Docker Desktop and Colima both work.
 
 ## Running
@@ -37,7 +37,7 @@ The Dockerfile has two stages:
 - **Build:** Corretto 25 builds the jar with the Gradle wrapper. The Gradle download, `buildSrc` and dependencies are cached in their own layer, so a code change only recompiles. Tests aren't run here; CI runs them.
 - **Runtime:** headless Corretto 25 with the jar split into layers (dependencies, Spring Boot loader, application), so a code change only replaces the small application layer. It runs as an unprivileged user, and the heap is sized from the container's memory limit.
 
-The image stays on your machine. CI builds it and checks it starts healthy on every PR, but doesn't push it anywhere.
+The image stays on your machine. CI builds it, with the frontend, and checks it starts healthy on every PR, but doesn't push it anywhere (see [CI](ci.md)).
 
 If `docker compose` isn't found, you probably have the standalone `docker-compose` (for example from Homebrew): use that command instead.
 
@@ -53,7 +53,7 @@ Reads need no key. **Writes need an API key, and locally it's `local-dev-api-key
 
 Without the header, a write gets `401`. In [Swagger UI](http://localhost:8080/swagger-ui.html), click **Authorize** and enter `local-dev-api-key` before trying a write.
 
-To use a different key, set `COPPERFJORD_SECURITY_API_KEYS` before starting (at least 16 characters; a comma-separated list sets several): `COPPERFJORD_SECURITY_API_KEYS=my-own-local-key-123 ./gradlew bootRun`. The key is for local use only; deployed environments get theirs from Secrets Manager (see [API keys](security.md#api-keys-on-writes)).
+To use a different key, set `COPPERFJORD_SECURITY_API_KEYS` before starting (at least 16 characters; a comma-separated list sets several): `COPPERFJORD_SECURITY_API_KEYS=my-own-local-key-123 ./gradlew bootRun`. The key is for local use only (see [API keys](security.md#api-keys-on-writes)).
 
 ## Building and testing
 
@@ -66,14 +66,14 @@ To use a different key, set `COPPERFJORD_SECURITY_API_KEYS` before starting (at 
 
 Test reports are in `<module>/build/reports/tests/test/index.html`, and coverage reports in `<module>/build/reports/jacoco/test/html/index.html`. Each module's tests must cover at least 70% of its lines (see [code quality](code-quality.md)).
 
-Tests use **JUnit 5** and **AssertJ**, added to every module by the [`copperfjord.java-conventions`](../buildSrc/src/main/kotlin/copperfjord.java-conventions.gradle.kts) plugin with versions from Spring Boot's BOM. Each layer is tested at the cheapest level that proves it:
+Tests use **JUnit 6** (Jupiter) and **AssertJ**, added to every module by the [`copperfjord.java-conventions`](../buildSrc/src/main/kotlin/copperfjord.java-conventions.gradle.kts) plugin with versions from Spring Boot's BOM. Each layer is tested at the cheapest level that proves it:
 
 | Module | Tests | Uses |
 |---|---|---|
 | `core` | Domain records and use cases | Plain unit tests, in-memory fake repositories, a fixed `Clock` |
 | `web` | Controllers: HTTP in and out | Standalone MockMvc, use cases mocked with Mockito |
 | `persistence` | Migrations, the repositories and the SQL | `@SpringBootTest` with Testcontainers Postgres |
-| `app` | End to end, from HTTP to the database | `@SpringBootTest` with Testcontainers, each test rolled back with `@Transactional` |
+| `app` | End to end, from HTTP to the database | `@SpringBootTest` with Testcontainers, each test rolled back with `@Transactional`, except those checking a rollback, which run outside a transaction and clean up after themselves |
 
 `core` and `web` tests don't start Docker or Spring, so they run in seconds. Tests that need the database go in `persistence` or `app`.
 
@@ -100,5 +100,5 @@ Formatting is google-java-format, applied by Spotless, and `./gradlew build` fai
 - [Spring Boot Docker Compose support](https://docs.spring.io/spring-boot/reference/features/dev-services.html#features.dev-services.docker-compose)
 - [Spring Boot Testcontainers support](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
 - [Testcontainers for Java](https://java.testcontainers.org/)
-- [JUnit 5 user guide](https://junit.org/junit5/docs/current/user-guide/)
+- [JUnit user guide](https://docs.junit.org/current/user-guide/)
 - [AssertJ](https://assertj.github.io/doc/)

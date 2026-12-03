@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-/** The health endpoints that ECS, the load balancer and monitoring call, with Postgres running. */
+/** The health endpoints that container probes and monitoring call, with Postgres running. */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class HealthIntegrationTest {
