@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class StatisticTest {
 
   @ParameterizedTest
-  @CsvSource({"min, MIN", "MAX, MAX", "Sum, SUM", "avg, AVG"})
+  @CsvSource({"min, MIN", "MAX, MAX", "avg, AVG"})
   void findsAStatisticByNameIgnoringCase(String name, Statistic expected) {
     assertThat(Statistic.fromName(name)).isEqualTo(expected);
   }
@@ -24,6 +24,6 @@ class StatisticTest {
   void rejectsAnUnknownNameListingTheValidOnes() {
     assertThatExceptionOfType(InvalidQueryException.class)
         .isThrownBy(() -> Statistic.fromName("median"))
-        .withMessage("Unknown statistic 'median'; expected one of min, max, sum, avg");
+        .withMessage("Unknown statistic 'median'; expected one of min, max, avg");
   }
 }

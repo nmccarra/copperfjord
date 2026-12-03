@@ -4,11 +4,13 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
-/** The statistic a metrics query computes over the readings in its date range. */
+/**
+ * The statistic a metrics query computes over the readings in its date range. There's no sum: none
+ * of the metrics is additive, so a sum of temperatures or humidity means nothing.
+ */
 public enum Statistic {
   MIN,
   MAX,
-  SUM,
   AVG;
 
   /** The name clients use for this statistic, for example {@code avg}. */

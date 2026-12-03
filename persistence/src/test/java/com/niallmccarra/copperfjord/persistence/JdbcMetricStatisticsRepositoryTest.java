@@ -62,7 +62,7 @@ class JdbcMetricStatisticsRepositoryTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"MIN, 10", "MAX, 30", "SUM, 60", "AVG, 20"})
+  @CsvSource({"MIN, 10", "MAX, 30", "AVG, 20"})
   void computesEachStatistic(Statistic statistic, double expected) {
     var results = compute(Set.of(eyreSquare), Set.of(MetricType.TEMPERATURE), statistic, ONE_DAY);
 
@@ -112,7 +112,7 @@ class JdbcMetricStatisticsRepositoryTest {
             new MetricReading(eyreSquare, MetricType.WIND_SPEED, 12, next.from()),
             new MetricReading(eyreSquare, MetricType.WIND_SPEED, 99, next.to())));
 
-    var results = compute(Set.of(eyreSquare), Set.of(MetricType.WIND_SPEED), Statistic.SUM, next);
+    var results = compute(Set.of(eyreSquare), Set.of(MetricType.WIND_SPEED), Statistic.MAX, next);
 
     assertThat(results)
         .containsExactly(new MetricStatistic(eyreSquare, MetricType.WIND_SPEED, 12, 1));

@@ -51,8 +51,8 @@ class OpenApiConfiguration {
                 .title("copperfjord API")
                 .version("v1")
                 .description(
-                    "Takes in weather readings from sensors and answers aggregate queries: min, max,"
-                        + " sum or average of temperature, humidity and wind speed, for chosen"
+                    "Takes in weather readings from sensors and answers aggregate queries: min, max"
+                        + " or average of temperature, humidity and wind speed, for chosen"
                         + " sensors over a date range. Errors are RFC 9457 problem details.")
                 .license(new License().name("MIT").url("https://opensource.org/licenses/MIT")))
         // Relative, so the spec works wherever the API is served and the published file doesn't
