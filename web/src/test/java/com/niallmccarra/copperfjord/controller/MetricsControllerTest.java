@@ -143,7 +143,7 @@ class MetricsControllerTest {
   }
 
   @Test
-  void rejectsSumBecauseNoMetricIsAdditive() throws Exception {
+  void rejectsSum() throws Exception {
     mvc.perform(
             get("/api/v1/metrics/query").param("metrics", "temperature").param("statistic", "sum"))
         .andExpect(status().isBadRequest())

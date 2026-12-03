@@ -76,7 +76,7 @@ Where the brief was open:
 - **"Latest data"** means the 24 hours before the request when no range is given.
 - **Range:** `from` is inclusive and `to` exclusive. It must cover 1 to 31 days, and both must be given together.
 - **Results are per sensor and metric.** Leaving out `sensorIds` means all sensors. Combinations with no readings in the range are omitted.
-- **The statistic defaults to `avg`.** There's no sum: a sum of temperatures, humidity or wind speeds means nothing. It belongs with an additive metric such as rainfall, if one is added.
+- **The statistic defaults to `avg`.**
 - **Metrics** are temperature (°C, −60 to 60), humidity (%, 0 to 100) and wind speed (km/h, 0 to 400). Values outside these ranges are rejected as sensor faults.
 - **Timestamps** must include an offset and are stored in UTC. Readings more than a minute in the future are rejected.
 
